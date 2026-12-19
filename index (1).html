@@ -1,0 +1,2238 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>NYAWIT – Aplikasi Kebun Sawit</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#eef4ee;--cd:#fff;--tx:#17301c;--mu:#5b6e5f;--g:#1f7a3a;--g2:#0f5a2a;--bd:#d3dfd3;--so:#e6f2e6;--am:#fff6dc;--rd:#c0392b;
+  --glass-bg: rgba(255, 255, 255, 0.38); --glass-border: rgba(255, 255, 255, 0.65);
+  --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.1), inset 0 2px 4px rgba(255, 255, 255, 0.8), inset 0 -2px 4px rgba(0, 0, 0, 0.03);
+  --glass-pill-bg: rgba(255, 255, 255, 0.72);
+  --glass-pill-shadow: 0 4px 15px rgba(0, 0, 0, 0.08), inset 0 1px 2px rgba(255, 255, 255, 0.9);
+}
+@media (prefers-color-scheme:dark){
+  :root{
+    color-scheme:dark;--bg:#101712;--cd:#19241c;--tx:#e6efe7;--mu:#9bb09f;--g:#4fbf63;--g2:#14502a;--bd:#2c3d30;--so:#223427;--am:#3a331a;--rd:#ef7a6c;
+    --glass-bg: rgba(25, 36, 28, 0.45); --glass-border: rgba(255, 255, 255, 0.09);
+    --glass-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.1), inset 0 -1px 2px rgba(0, 0, 0, 0.5);
+    --glass-pill-bg: rgba(255, 255, 255, 0.14);
+    --glass-pill-shadow: 0 4px 15px rgba(0, 0, 0, 0.2), inset 0 1px 1px rgba(255, 255, 255, 0.2);
+  }
+}
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding-bottom: 125px;}
+
+.w{max-width:1040px;margin:0 auto;padding:12px}
+.hero{background:linear-gradient(120deg,#0f5a2a,#1f9a46);color:#fff;border-radius:16px;padding:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.hero-left { display: flex; align-items: center; gap: 14px; }
+.hero .lg{font-size:2.4rem;display:inline-block;animation:sw 3s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes sw{50%{transform:rotate(8deg)}}
+.hero h1{margin:0;font-size:1.5rem;letter-spacing:1px;}.hero p{margin:2px 0 0;opacity:.9;font-size:.9rem}
+
+.profile-btn { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.8rem; font-weight: bold; display:flex; align-items:center; gap:6px; }
+.profile-btn:active { transform: scale(0.95); }
+
+.bottom-fade { position: fixed; bottom: 0; left: 0; right: 0; height: 140px; background: linear-gradient(to top, var(--bg) 20%, transparent 100%); z-index: 900; pointer-events: none; }
+
+nav { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); width: calc(100% - 28px); max-width: 470px; z-index: 1000; display: flex; align-items: center; justify-content: space-between; padding: 6px 10px; background: var(--glass-bg); backdrop-filter: blur(24px) saturate(180%); -webkit-backdrop-filter: blur(24px) saturate(180%); border: 1px solid var(--glass-border); border-radius: 40px; box-shadow: var(--glass-shadow); transition: max-width 0.5s cubic-bezier(0.25, 1, 0.5, 1), border-radius 0.5s, padding 0.5s, background 0.3s; overflow: hidden; white-space: nowrap; user-select: none; -webkit-user-select: none; }
+
+nav.compact { max-width: 64px; border-radius: 50%; padding: 8px; justify-content: center; }
+nav.compact .glass-pill { opacity: 0; pointer-events: none; }
+nav.compact button:not(.on) { display: none; }
+nav.compact button.on { width: 100%; padding: 10px; margin: 0; }
+nav.compact button span { display: none; }
+
+.glass-pill {
+  position: absolute; top: 6px; left: 0; height: calc(100% - 12px); border-radius: 30px;
+  background: var(--glass-pill-bg); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.45); box-shadow: var(--glass-pill-shadow);
+  transition: transform 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275), width 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.3s, box-shadow 0.2s;
+  z-index: 1; cursor: grab; touch-action: none;
+}
+.glass-pill.dragging {
+  transition: none !important;
+  cursor: grabbing;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18), inset 0 1px 3px rgba(255, 255, 255, 0.95);
+}
+
+nav button{ display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; background: transparent !important; border: none; cursor: pointer; padding: 8px 10px; border-radius: 30px; color: var(--mu); transition: color 0.3s, padding 0.4s, opacity 0.4s; -webkit-tap-highlight-color: transparent; position: relative; z-index: 2; flex: 1 1 0; min-width: 0; touch-action: none; }
+nav button.on{ color: var(--tx); }
+nav button span { font-size: 0.65rem; font-weight: 600; letter-spacing: 0.1px; pointer-events: none; transition: color 0.3s; }
+nav button.on span { color: var(--g); font-weight: 700; }
+nav svg { width: 21px; height: 21px; stroke-width: 2.2; transition: stroke 0.3s, transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); pointer-events: none; background: transparent !important; }
+nav button.on svg { stroke: var(--g); transform: scale(1.08); }
+
+.tab{display:none}
+.tab.on { display: block; animation: tabEnter 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+@keyframes tabEnter { 0% { opacity: 0; transform: translateY(30px) scale(0.98); filter: blur(5px); } 100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); } }
+
+.gr{display:grid;gap:12px}
+@media(min-width:760px){.gr{grid-template-columns:1fr 1fr;align-items:start}.c3{grid-template-columns:repeat(4,1fr)!important}}
+.cd{ background:var(--cd);border:1px solid var(--bd);border-radius:14px;padding:14px; transition: transform 0.3s ease, box-shadow 0.3s ease; }
+.cd:hover { transform: translateY(-3px); box-shadow: 0 10px 25px rgba(0,0,0,0.08); }
+.cd h2{margin:0 0 12px;font-size:1.05rem;color:var(--g)}
+label{display:block;font-size:0.9rem;color:var(--mu);margin:10px 0 4px}
+input,select,textarea{ width:100%;padding:12px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:1rem; transition: border-color 0.3s, box-shadow 0.3s; min-width: 0; font-family: inherit; }
+input,select{height: 46px;}
+textarea{min-height: 70px; resize: vertical;}
+input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g); box-shadow: 0 0 0 4px rgba(31, 154, 70, 0.15); }
+
+.r{display:flex;gap:8px}
+.big{background:linear-gradient(120deg,#0f5a2a,#1f9a46);color:#fff;border-radius:12px;padding:16px}
+.big b{font-size:2.2rem;display:block;line-height:1.1}
+.k-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.k-grid div{background:var(--so);border-radius:10px;padding:10px 12px}.k-grid div.am{background:var(--am)}
+.k-grid small{display:block;color:var(--mu);font-size:.8rem}.k-grid b{font-size:1.1rem}
+.c3{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.c3 .cd b{font-size:1.3rem;display:block}.c3 .cd small{color:var(--mu);font-size:0.85rem}
+
+button.p, button.x, button.m, button.hijau, button.wa { transition: transform 0.15s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+button.p:active, button.x:active, button.m:active, button.hijau:active, button.wa:active { transform: scale(0.93); }
+button.p{background:var(--g);color:#fff;border:0;border-radius:10px;padding:14px;cursor:pointer;font-size:1rem;font-weight:bold;margin-top:12px;width:100%}
+button.x{background:none;border:1px solid var(--bd);color:var(--rd);border-radius:8px;cursor:pointer;padding:6px 10px;font-size:0.8rem}
+button.m{background:none;border:1px solid var(--bd);color:var(--g);border-radius:8px;cursor:pointer;padding:6px 10px;font-size:0.8rem}
+button.hijau{background:var(--g); color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:0.85rem;}
+button.wa{background:#25D366; color:#fff; border:none; padding:8px 14px; border-radius:8px; font-weight:bold; cursor:pointer; font-size:0.85rem;}
+
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th,td{padding:10px 6px;border-bottom:1px solid var(--bd);text-align:left}
+.sc{overflow-x:auto}
+svg.chart-svg, svg#pv{width:100%;height:auto;display:block;background:var(--so);border-radius:10px}
+button svg{background:transparent !important;}
+
+.dt { animation: dotBounce .6s cubic-bezier(0.175, 0.885, 0.32, 1.275) both; }
+@keyframes dotBounce{ 0% { r: 0; opacity: 0; } 60% { r: 9; opacity: 1; } 100% { r: 7; opacity: 1; } }
+.nt{font-size:.85rem;color:var(--mu);margin:8px 0 0}
+
+.li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:12px 0;border-bottom:1px solid var(--bd);font-size:.9rem}
+.li:last-child{border-bottom:none}
+.empty-state { text-align: center; padding: 20px 10px; color: var(--mu); }
+.empty-state svg { width: 48px; height: 48px; margin-bottom: 10px; opacity: 0.4; stroke: currentColor; background: transparent !important; }
+
+.list-readonly { max-height: 360px; overflow-y: auto; background: var(--bg); border-radius: 10px; border: 1px solid var(--bd); padding: 0 12px; }
+.list-readonly::-webkit-scrollbar { width: 4px; }
+.list-readonly::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 4px; }
+.list-readonly .li { border-bottom: 1px dashed var(--bd); }
+
+.grid-input-2 { display: grid; grid-template-columns: 100px 1fr; gap: 10px; align-items: end; }
+.grid-input-2 > div { min-width: 0; width: 100%; }
+.grid-input-2 label { min-height: 2.6em; display: flex; align-items: flex-end; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.85rem; }
+.grid-input-2 input[type="date"] { padding: 12px 4px 12px 8px; font-size: 0.95rem; }
+.grid-input-2 input[type="date"]::-webkit-calendar-picker-indicator { padding: 0; margin: 0; margin-left: 2px; width: 16px; height: 16px; cursor: pointer; }
+
+.chart-wrapper { overflow-x: auto; overflow-y: hidden; -webkit-overflow-scrolling: touch; position: relative; border-radius: 10px; background: var(--so); scrollbar-width: thin; }
+.chart-wrapper::-webkit-scrollbar { height: 6px; }
+.chart-wrapper::-webkit-scrollbar-thumb { background: var(--bd); border-radius: 4px; }
+
+.backup-area { display: flex; gap: 10px; margin-top: 10px; flex-direction: column; }
+.backup-area button { background: var(--so); color: var(--tx); border: 1px solid var(--bd); padding: 14px; border-radius: 10px; font-weight: bold; cursor: pointer; transition: all 0.2s; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem;}
+
+.sub-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 16px; }
+@media(min-width: 450px) { .sub-nav { grid-template-columns: repeat(4, 1fr); } }
+@media(min-width: 650px) { .sub-nav { grid-template-columns: repeat(5, 1fr); } }
+.sub-nav button { background: var(--cd); border: 1px solid var(--bd); padding: 10px 2px; border-radius: 10px; font-size: 0.68rem; font-weight: bold; color: var(--mu); cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 4px; transition: all 0.3s; }
+.sub-nav button.on { border-color: var(--g); background: var(--so); color: var(--g); transform: scale(1.05); }
+.sub-nav button svg { width: 18px; height: 18px; }
+.sub-tab { display: none; }
+.sub-tab.on { display: block; animation: tabEnter 0.4s ease; }
+
+.tbs-card { background: linear-gradient(135deg, #e6f2e6, #fff); border: 1px solid var(--g); border-radius: 14px; padding: 16px; margin-bottom: 12px; display: flex; justify-content: space-between; align-items: center; box-shadow: 0 4px 15px rgba(31, 154, 70, 0.1); }
+@media(prefers-color-scheme:dark) { .tbs-card { background: linear-gradient(135deg, #19241c, #223427); } }
+.tbs-info small { display: block; font-size: 0.85rem; color: var(--mu); margin-bottom: 4px; }
+.tbs-price { font-size: 1.6rem; font-weight: bold; color: var(--g); }
+
+.input-mic-wrap { position: relative; display: flex; align-items: center; }
+.input-mic-wrap input { padding-right: 46px; }
+.mic-btn { position: absolute; right: 5px; top: 50%; transform: translateY(-50%); background: var(--cd); border: 1px solid var(--bd); border-radius: 50%; width: 36px; height: 36px; display: flex; align-items: center; justify-content: center; cursor: pointer; color: var(--mu); transition: all 0.2s; z-index: 10; }
+.mic-btn.recording { background: var(--rd); color: white; border-color: var(--rd); animation: pulse 1.5s infinite; }
+@keyframes pulse { 0% { box-shadow: 0 0 0 0 rgba(192, 57, 43, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(192, 57, 43, 0); } 100% { box-shadow: 0 0 0 0 rgba(192, 57, 43, 0); } }
+
+.reminder-card { background: linear-gradient(135deg, #fff6dc, #fff); border: 1px solid #d4a72c; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+@media(prefers-color-scheme:dark) { .reminder-card { background: linear-gradient(135deg, #3a331a, #19241c); border-color: #a67c00; } }
+.reminder-card small { display: block; font-size: 0.8rem; color: var(--mu); margin-bottom: 4px; }
+.reminder-card .days { font-size: 1.3rem; font-weight: bold; color: #b8860b; }
+.reminder-card.urgent { border-color: var(--rd); background: linear-gradient(135deg, #ffe6e6, #fff); }
+@media(prefers-color-scheme:dark) { .reminder-card.urgent { background: linear-gradient(135deg, #3b1c1c, #19241c); } }
+.reminder-card.urgent .days { color: var(--rd); }
+
+.nota-preview { width: 58px; height: 58px; object-fit: cover; border-radius: 8px; border: 1px solid var(--bd); cursor: pointer; }
+.badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: bold; background: var(--so); color: var(--g); border: 1px solid var(--bd); }
+.badge.tbm { background: var(--am); color: #b8860b; }
+.badge.lunas { background: var(--so); color: var(--g); }
+.btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+
+.modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 16px; }
+.modal-backdrop.open { display: flex; animation: fadeIn 0.2s ease; }
+@keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+.modal-box { background: var(--cd); border: 1px solid var(--bd); border-radius: 16px; padding: 18px; width: 100%; max-width: 440px; max-height: 88vh; overflow-y: auto; box-shadow: 0 20px 50px rgba(0,0,0,0.3); }
+.modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; border-bottom: 1px solid var(--bd); padding-bottom: 10px; }
+.modal-head h3 { margin: 0; color: var(--g); font-size: 1.1rem; }
+.modal-close { background: none; border: none; font-size: 1.4rem; color: var(--mu); cursor: pointer; line-height: 1; }
+
+@media print {
+  body * { visibility: hidden; }
+  #lap_print_area, #lap_print_area * { visibility: visible; }
+  #lap_print_area { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; }
+  nav, .hero, .sub-nav, button, .no-print { display: none !important; }
+  .cd { border: 1px solid #000; }
+}
+</style>
+</head>
+<body>
+
+<div class="w" id="main-app">
+  
+  <div class="hero">
+    <div class="hero-left">
+      <span class="lg">🌴</span>
+      <div>
+        <h1>NYAWIT</h1>
+        <p id="greeting-text">Aplikasi Kebun Sawit</p>
+      </div>
+    </div>
+    <button class="profile-btn" onclick="openProfileModal()">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+      Ubah Nama
+    </button>
+  </div>
+
+  <div class="bottom-fade"></div>
+
+  <nav id="nv">
+    <div class="glass-pill" id="glass-pill" aria-hidden="true"></div>
+    <button data-t="dash" class="on" aria-label="Dashboard">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1"></rect><rect x="14" y="3" width="7" height="5" rx="1"></rect><rect x="14" y="12" width="7" height="9" rx="1"></rect><rect x="3" y="16" width="7" height="5" rx="1"></rect></svg>
+      <span>Dashboard</span>
+    </button>
+    <button data-t="panen" aria-label="Panen">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+      <span>Panen</span>
+    </button>
+    <button data-t="lainnya" aria-label="Lainnya">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+      <span>Lainnya</span>
+    </button>
+    <button data-t="pupuk" aria-label="Pupuk">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M10 2v7.31"></path><path d="M14 9.3V1.99"></path><path d="M8.5 2h7"></path><path d="M14 9.3a6.5 6.5 0 1 1-4 0"></path><path d="M5.52 16h12.96"></path></svg>
+      <span>Pupuk</span>
+    </button>
+    <button data-t="plan" aria-label="Lahan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+      <span>Lahan</span>
+    </button>
+  </nav>
+
+  <!-- MENU 1: DASHBOARD -->
+  <section class="tab on" id="dash">
+    <div id="reminder_container"></div>
+
+    <div class="tbs-card">
+      <div class="tbs-info">
+        <small>Harga TBS Hari Ini</small>
+        <div class="tbs-price" id="dash_harga_tbs">Rp 0 /kg</div>
+      </div>
+      <button class="m" onclick="openTbsModal()">Ubah</button>
+    </div>
+
+    <div class="cd" style="margin-bottom:12px; padding:10px;">
+      <div class="chart-wrapper" style="height: 80px; min-height: 80px;">
+        <svg class="chart-svg" id="g_tbs_tren" viewBox="0 0 300 80" style="height:80px;"></svg>
+      </div>
+    </div>
+
+    <div class="c3" id="ds"></div>
+    <div class="cd" style="margin-top:12px">
+      <h2>Ringkasan Keuangan (Kas & Biaya Aktual)</h2>
+      <svg class="chart-svg" id="gd" viewBox="0 0 300 160"></svg>
+    </div>
+  </section>
+
+  <!-- MENU 2: PANEN -->
+  <section class="tab" id="panen"><div class="gr">
+  <div class="cd">
+    <h2 id="panen_form_title">Catat Panen TBS</h2>
+    <input type="hidden" id="panen_edit_id" value="">
+    
+    <div class="r">
+      <div style="flex:1">
+        <label>Tanggal Panen</label>
+        <input id="pd" type="date" onchange="hitungRotasiPanen()">
+      </div>
+      <div style="flex:1">
+        <label>Pilih Lahan</label>
+        <select id="pd_lahan" onchange="hitungRotasiPanen()"></select>
+      </div>
+    </div>
+
+    <label>Pengepul / Tujuan Jual</label>
+    <input id="pd_pengepul" type="text" placeholder="Contoh: Pengepul Pak Budi / PT. Sawit Jaya">
+
+    <label>Kualitas TBS</label>
+    <select id="pd_kualitas">
+      <option value="Matang">Matang (Baik)</option>
+      <option value="Mentah">Mentah (Potong Harga)</option>
+      <option value="Busuk">Terlalu Matang / Busuk</option>
+    </select>
+
+    <label style="color:var(--g); font-weight:bold; margin-top:16px;">Timbangan & Rincian Sortasi</label>
+    <div class="r">
+      <div style="flex:1"><label>Timbangan Kebun (kg)</label><input id="pk" type="number" min="0" step="any" oninput="hitungSusut()"></div>
+      <div style="flex:1"><label>Timbangan Pengepul (kg)</label><input id="pk_net" type="number" min="0" step="any" oninput="hitungSusut()"></div>
+    </div>
+    <div class="r">
+      <div style="flex:1"><label>Pot. Wajib / Air (kg)</label><input id="pd_pot_wajib" type="number" min="0" step="any" placeholder="0" oninput="hitungSusut()"></div>
+      <div style="flex:1"><label>Pot. Kualitas / Mentah (kg)</label><input id="pd_pot_kualitas" type="number" min="0" step="any" placeholder="0" oninput="hitungSusut()"></div>
+    </div>
+    <div id="susut_info" style="font-size:0.85rem; color:var(--rd); margin-top:6px; font-weight:bold; display:none;"></div>
+    
+    <div class="r" style="margin-top:10px;">
+      <div style="flex:1"><label>Harga TBS (Rp/kg)</label><input class="k" id="ph" type="text" inputmode="numeric" value="2.500"></div>
+      <div style="flex:1"><label>Rendemen (%)</label><input id="pd_rendemen" type="number" min="0" max="100" step="any" placeholder="Contoh: 20"></div>
+    </div>
+
+    <label style="color:var(--rd); font-weight:bold; margin-top:16px;">Brondolan (Buah Lepas)</label>
+    <div class="r">
+      <div style="flex:1"><label>Berat Brondolan (kg)</label><input id="pbr" type="number" min="0" step="any"></div>
+      <div style="flex:1"><label>Harga Brondolan (Rp/kg)</label><input class="k" id="phbr" type="text" inputmode="numeric" value="1.500"></div>
+    </div>
+
+    <label style="margin-top:16px;">Biaya Panen / Upah Pemanen (Rp)</label>
+    <input id="pd_biaya_panen" type="text" inputmode="numeric" value="0">
+
+    <div class="r">
+      <button class="p" id="pa">➕ Tambah catatan panen</button>
+      <button class="x" id="pa_cancel" style="display:none; margin-top:12px; padding:14px;" onclick="batalEditPanen()">Batal</button>
+    </div>
+  </div>
+
+  <div class="cd">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+      <h2 style="margin:0;">📋 Catatan Terbaru</h2>
+      <div class="r" style="flex:1; min-width:210px;">
+        <select id="filter_panen_lahan" onchange="R(false)" style="height:36px; padding:4px 8px; font-size:0.82rem;"></select>
+        <input type="month" id="filter_panen_bulan" onchange="R(false)" style="height:36px; padding:4px 8px; font-size:0.82rem;">
+      </div>
+    </div>
+    <div id="pl_panen" class="list-readonly"></div>
+
+    <h2 style="margin-top:24px;">📈 Grafik Hasil Panen (Bersih)</h2>
+    <div class="chart-wrapper" id="chart-wrapper">
+      <svg class="chart-svg" id="gp"></svg>
+    </div>
+    <p class="nt" id="gpn"></p>
+  </div>
+  </div></section>
+
+  <!-- MENU 3: LAINNYA -->
+  <section class="tab" id="lainnya">
+    <div class="sub-nav">
+      <button class="on" data-sub="sub_uang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"></rect><circle cx="12" cy="12" r="2"></circle><path d="M6 12h.01M18 12h.01"></path></svg>Keuangan</button>
+      <button data-sub="sub_pekerja"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>Karyawan</button>
+      <button data-sub="sub_absensi"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line><path d="M9 16l2 2 4-4"></path></svg>Absensi</button>
+      <button data-sub="sub_gudang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path><polyline points="9 22 9 12 15 12 15 22"></polyline></svg>Gudang</button>
+      <button data-sub="sub_hama"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z"></path></svg>Hama</button>
+      <button data-sub="sub_utang"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"></line><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>Utang/Piutang</button>
+      <button data-sub="sub_laporan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>Laporan</button>
+      <button data-sub="sub_kalkulator"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2" width="16" height="20" rx="2"></rect><line x1="8" y1="6" x2="16" y2="6"></line><line x1="16" y1="14" x2="16" y2="18"></line><path d="M16 10h.01"></path><path d="M12 10h.01"></path><path d="M8 10h.01"></path><path d="M12 14h.01"></path><path d="M8 14h.01"></path><path d="M12 18h.01"></path><path d="M8 18h.01"></path></svg>Kalkulator</button>
+      <button data-sub="sub_panduan"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>Panduan</button>
+      <button data-sub="sub_backup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"></path><polyline points="17 21 17 13 7 13 7 21"></polyline><polyline points="7 3 7 8 15 8"></polyline></svg>Backup</button>
+    </div>
+
+    <!-- SUB-TAB KEUANGAN -->
+    <div class="sub-tab on" id="sub_uang">
+      <div class="gr">
+        <div class="cd">
+          <h2>Manajemen Keuangan</h2>
+          <table style="margin-top:10px" id="ut"></table>
+        </div>
+        <div class="cd">
+          <h2>Persentase Biaya Aktual</h2>
+          <svg class="chart-svg" id="gu" viewBox="0 0 300 200"></svg>
+        </div>
+      </div>
+      <div class="cd" style="margin-top:12px">
+        <h2>➕ Catat Pengeluaran</h2>
+        <label>Tanggal</label>
+        <input id="exp_tgl" type="date">
+        
+        <label>Keterangan / Catatan</label>
+        <div class="input-mic-wrap">
+          <input id="exp_ket" type="text" placeholder="Contoh: Beli alat panen, upah harian...">
+          <button type="button" id="mic_btn" class="mic-btn" onclick="startVoiceInput()" aria-label="Input Suara">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
+          </button>
+        </div>
+
+        <label>Jumlah (Rp)</label>
+        <input id="exp_jml" type="text" inputmode="numeric" value="0">
+        
+        <label>📷 Foto Nota (Opsional)</label>
+        <input type="file" id="exp_foto" accept="image/*" onchange="previewFotoNota(event)" style="font-size:0.85rem; padding:8px;">
+        <div id="exp_foto_preview" style="margin-top:8px;"></div>
+
+        <button class="p" id="btn_exp">Simpan Pengeluaran</button>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-top:24px; gap:8px; flex-wrap:wrap;">
+          <h2 style="margin:0;">📋 Riwayat Pengeluaran</h2>
+          <input type="text" id="filter_exp_cari" placeholder="Cari keterangan..." oninput="renderPengeluaran()" style="height:36px; max-width:200px; font-size:0.85rem; padding:6px 10px;">
+        </div>
+        <div id="list_exp" class="list-readonly" style="margin-top:10px;"></div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB PEKERJA -->
+    <div class="sub-tab" id="sub_pekerja">
+      <div class="cd" style="margin-bottom:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0;">💰 Rekap Gaji & Potongan Kasbon</h2>
+          <div class="r" style="align-items:center;">
+            <input type="month" id="gaji_filter_bulan" onchange="renderRekapGaji(); R(false);" style="height:36px; padding:4px 8px; font-size:0.82rem;">
+            <button class="m" style="height:36px;" onclick="document.getElementById('gaji_filter_bulan').value=''; renderRekapGaji(); R(false);">Semua</button>
+          </div>
+        </div>
+        <p class="nt" style="margin-bottom:10px;">Gaji bersih = (<b>Hadir × Upah Harian</b>) − <b>Kasbon Aktif</b>. Kasbon yang dilunasi dicatat di riwayat pelunasan dan tidak mengurangi gaji ulang.</p>
+        <div id="rekap_gaji_list" class="list-readonly"></div>
+      </div>
+
+      <div class="gr">
+        <div class="cd">
+          <h2>➕ Tambah Karyawan</h2>
+          <label>Nama Karyawan</label>
+          <input id="pkr_nama" type="text" placeholder="Contoh: Budi">
+          <label>Jabatan / Peran</label>
+          <input id="pkr_jabatan" type="text" placeholder="Contoh: Pemanen / Mandor">
+          <label>Upah Harian (Rp)</label>
+          <input id="pkr_upah" type="text" inputmode="numeric" value="100.000">
+          <button class="p" id="btn_pkr">Simpan Karyawan</button>
+        </div>
+        <div class="cd">
+          <h2>👥 Daftar Karyawan</h2>
+          <div id="list_pekerja" class="list-readonly" style="max-height: 250px;"></div>
+        </div>
+      </div>
+
+      <div class="cd" style="margin-top:12px;">
+        <h2>💸 Catat Kasbon Karyawan</h2>
+        <label>Pilih Karyawan</label>
+        <select id="kas_pkr"></select>
+        <label>Tanggal Kasbon</label>
+        <input id="kas_tgl" type="date">
+        <label>Jumlah Pinjaman (Rp)</label>
+        <input id="kas_jml" type="text" inputmode="numeric" value="50.000">
+        <button class="p" id="btn_kas">Simpan Kasbon</button>
+        
+        <h2 style="margin-top:20px;">📋 Riwayat Kasbon & Pelunasan</h2>
+        <div id="list_kasbon" class="list-readonly" style="max-height: 220px;"></div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB ABSENSI -->
+    <div class="sub-tab" id="sub_absensi">
+      <div class="gr">
+        <div class="cd">
+          <h2>📝 Catat Absensi</h2>
+          <label>Tanggal</label>
+          <input id="abs_tgl" type="date">
+          <label>Pilih Karyawan</label>
+          <select id="abs_pkr"></select>
+          <label>Status Kehadiran</label>
+          <select id="abs_status">
+            <option value="Hadir">Hadir</option>
+            <option value="Izin">Izin</option>
+            <option value="Sakit">Sakit</option>
+            <option value="Alpa">Alpa</option>
+          </select>
+          <button class="p" id="btn_abs">Simpan Absensi</button>
+        </div>
+        <div class="cd">
+          <h2>📋 Riwayat Absensi</h2>
+          <div id="list_absensi" class="list-readonly" style="max-height: 350px;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB GUDANG -->
+    <div class="sub-tab" id="sub_gudang">
+      <div class="cd">
+        <h2>📦 Tambah Stok Gudang</h2>
+        <label>Nama Barang (Pupuk/Racun/Alat)</label>
+        <input id="gd_nama" type="text" placeholder="Contoh: Pupuk Urea, Herbisida...">
+        <div class="r">
+          <div style="flex:1"><label>Jumlah</label><input id="gd_jml" type="number" min="0.01" step="any" value="1"></div>
+          <div style="flex:1"><label>Satuan</label>
+            <select id="gd_satuan">
+              <option value="Kg">Kg</option><option value="Karung">Karung</option><option value="Liter">Liter</option><option value="Botol">Botol</option><option value="Pcs">Pcs</option>
+            </select>
+          </div>
+        </div>
+        <label>Batas Minimum Stok (Peringatan)</label>
+        <input id="gd_min" type="number" min="0" step="any" value="2">
+        <button class="p" id="btn_gd">Tambah ke Gudang</button>
+        <h2 style="margin-top:20px;">📋 Stok Saat Ini</h2>
+        <div id="list_gudang" class="list-readonly" style="max-height: 350px;"></div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB HAMA -->
+    <div class="sub-tab" id="sub_hama">
+      <div class="cd">
+        <h2>🐛 Catat Hama & Penyakit</h2>
+        <label>Tanggal</label>
+        <input id="hm_tgl" type="date">
+        <label>Lahan Terserang</label>
+        <select id="hm_lahan"></select>
+        <label>Jenis Hama/Penyakit</label>
+        <input id="hm_jenis" type="text" placeholder="Contoh: Kumbang Oryctes, Ganoderma">
+        <label>Tingkat Keparahan</label>
+        <select id="hm_tingkat">
+          <option value="Ringan">Ringan</option><option value="Sedang">Sedang</option><option value="Berat">Berat</option>
+        </select>
+        <label>Tindakan yang Dilakukan</label>
+        <textarea id="hm_tindakan" placeholder="Contoh: Disemprot insektisida, pohon dirobohkan..."></textarea>
+        <button class="p" id="btn_hm">Simpan Catatan Hama</button>
+        <h2 style="margin-top:20px;">📋 Riwayat Hama/Penyakit</h2>
+        <div id="list_hama" class="list-readonly" style="max-height: 350px;"></div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB UTANG PIUTANG -->
+    <div class="sub-tab" id="sub_utang">
+      <div class="cd">
+        <h2>💳 Catat Utang / Piutang</h2>
+        <label>Jenis</label>
+        <select id="up_jenis">
+          <option value="utang">Utang (Saya Berhutang)</option>
+          <option value="piutang">Piutang (Orang Berhutang ke Saya)</option>
+        </select>
+        <label>Nama Pihak</label>
+        <input id="up_nama" type="text" placeholder="Contoh: Toko Tani Makmur / Pak Budi">
+        <label>Jumlah (Rp)</label>
+        <input id="up_jml" type="text" inputmode="numeric" value="0">
+        <label>Tanggal Transaksi</label>
+        <input id="up_tgl" type="date">
+        <label>Catatan (Opsional)</label>
+        <input id="up_ket" type="text" placeholder="Contoh: Beli pupuk tempo 1 bulan">
+        <button class="p" id="btn_up">Simpan</button>
+        <h2 style="margin-top:20px;">📋 Daftar Utang/Piutang</h2>
+        <div id="list_up" class="list-readonly" style="max-height: 350px;"></div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB LAPORAN -->
+    <div class="sub-tab" id="sub_laporan">
+      <div class="cd">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h2 style="margin:0;">📊 Laporan Ringkas Usaha</h2>
+          <div class="btn-group no-print">
+            <button class="wa" onclick="kirimWhatsApp()">📲 Kirim WA</button>
+            <button class="m" onclick="exportCSV()">📥 CSV/Excel</button>
+            <button class="hijau" onclick="cetakLaporan()">🖨️ Cetak PDF</button>
+          </div>
+        </div>
+        <div class="r no-print" style="margin-top:12px; align-items:center;">
+          <div style="flex:1">
+            <label style="margin-top:0;">Filter Periode Bulan (Kosongkan = Semua)</label>
+            <input type="month" id="lap_filter_bulan" onchange="R(false)" style="height:40px;">
+          </div>
+          <button class="m" style="margin-top:22px; height:40px;" onclick="document.getElementById('lap_filter_bulan').value=''; R(false);">Semua Waktu</button>
+        </div>
+
+        <div id="lap_print_area" style="margin-top:15px;">
+          <div style="text-align:center; margin-bottom:15px;">
+            <h3 style="margin:0; color:var(--g);">LAPORAN KEBUN SAWIT</h3>
+            <small style="color:var(--mu);" id="lap_tgl"></small>
+          </div>
+          <table style="margin-top:10px; font-size:1rem;" id="lap_table"></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB KALKULATOR -->
+    <div class="sub-tab" id="sub_kalkulator">
+      <div class="cd" style="margin-bottom:12px;">
+        <h2>🧪 Kalkulator Semprot / Pupuk</h2>
+        <label>Volume Air (Liter)</label>
+        <input id="kalk_air" type="number" min="0" step="any" value="15" oninput="hitungKalkulator()">
+        <label>Dosis (ml/gram per Liter air)</label>
+        <input id="kalk_dosis" type="number" min="0" step="any" value="2" oninput="hitungKalkulator()">
+        
+        <div style="background:var(--so); padding:20px; border-radius:12px; margin-top:20px; text-align:center; border:1px dashed var(--g);">
+          <small style="color:var(--mu); font-size:0.9rem; display:block; margin-bottom:5px;">Total Kebutuhan Bahan:</small>
+          <div id="kalk_hasil" style="font-size:2rem; font-weight:bold; color:var(--g);">30</div>
+          <small style="color:var(--mu);" id="kalk_satuan">ml / gram</small>
+        </div>
+      </div>
+
+      <div class="cd">
+        <h2>🤝 Kalkulator Bagi Hasil (Paroan)</h2>
+        <label>Total Pendapatan (Rp)</label>
+        <input id="bagi_total" type="text" inputmode="numeric" value="10.000.000" oninput="hitungBagiHasil()">
+        <div class="r">
+          <div style="flex:1"><label>% Pemilik</label><input id="bagi_pemilik" type="number" min="0" max="100" value="60" oninput="hitungBagiHasil()"></div>
+          <div style="flex:1"><label>% Penggarap</label><input id="bagi_penggarap" type="number" value="40" readonly style="background:var(--so); color:var(--mu);"></div>
+        </div>
+        <div style="background:var(--so); padding:15px; border-radius:12px; margin-top:15px; display:flex; justify-content:space-between; font-size:0.95rem;">
+          <div><small style="color:var(--mu)">Bagian Pemilik:</small><div id="hasil_pemilik" style="font-weight:bold;">Rp 6.000.000</div></div>
+          <div style="text-align:right;"><small style="color:var(--mu)">Bagian Penggarap:</small><div id="hasil_penggarap" style="font-weight:bold; color:var(--g);">Rp 4.000.000</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB PANDUAN -->
+    <div class="sub-tab" id="sub_panduan">
+      <div class="cd">
+        <h2>📖 Panduan Singkat Sawit</h2>
+        <div style="margin-bottom:15px;"><strong style="color:var(--g);">1. Pemupukan Dasar</strong><p style="margin:0; font-size:0.9rem; color:var(--mu);">Pupuk Urea & KCl sangat penting untuk pertumbuhan vegetatif dan buah. Lakukan 2x setahun dengan cara ditugal.</p></div>
+        <div style="margin-bottom:15px;"><strong style="color:var(--g);">2. Pemanenan TBS</strong><p style="margin:0; font-size:0.9rem; color:var(--mu);">Panen saat buah matang (ada brondolan lepas). Rotasi 7-10 hari. Jangan panen buah mentah.</p></div>
+        <div style="margin-bottom:15px;"><strong style="color:var(--g);">3. Pengendalian Gulma</strong><p style="margin:0; font-size:0.9rem; color:var(--mu);">Bersihkan piringan pohon agar tidak berebut nutrisi. Gunakan kalkulator semprot untuk dosis herbisida.</p></div>
+        <div><strong style="color:var(--g);">4. Pencegahan Hama</strong><p style="margin:0; font-size:0.9rem; color:var(--mu);">Waspadai kumbang Oryctes dan tikus. Jaga kebersihan kebun dari tumpukan pelepah busuk.</p></div>
+      </div>
+    </div>
+
+    <!-- SUB-TAB BACKUP -->
+    <div class="sub-tab" id="sub_backup">
+      <div class="cd">
+        <h2>💾 Backup & Restore Data</h2>
+        <p class="nt" style="margin-bottom: 20px;">Ekspor data ke file (disarankan berkala) atau impor. Berguna agar data tidak hilang jika ganti HP.</p>
+        <div class="backup-area">
+          <button onclick="exportData()" style="color:var(--g); border-color:var(--g);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>Ekspor Data (JSON)</button>
+          <button onclick="document.getElementById('importFile').click()" style="color:var(--tx);"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>Impor Data (JSON)</button>
+          <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MENU 4: PUPUK -->
+  <section class="tab" id="pupuk"><div class="gr">
+  <div class="cd"><h2>Dosis dan Harga Pupuk</h2>
+  <div class="sc"><table id="pt"></table></div>
+  <div class="grid-input-2">
+    <div><label>Aplikasi per tahun</label><input class="k" id="frek" type="number" min="1" max="12" value="2"></div>
+    <div><label>Mulai pemupukan</label><input class="k" id="mulai" type="date"></div>
+  </div>
+  <p class="nt">Dosis dan harga adalah contoh (estimasi). Sesuaikan dengan anjuran umur tanaman dan harga lokal.</p></div>
+  <div class="cd"><h2>Kebutuhan dan Estimasi Biaya</h2><div class="sc"><table id="pr"></table></div>
+  <h2 style="margin-top:24px;">Jadwal Pemupukan</h2><div id="jd"></div></div>
+  </div></section>
+
+  <!-- MENU 5: LAHAN -->
+  <section class="tab" id="plan">
+    <div class="cd" style="margin-bottom:12px;">
+      <h2>📍 Pilih Blok Lahan</h2>
+      <div class="r">
+        <select id="select_lahan" style="flex:2; font-weight:bold;" onchange="gantiLahan()"></select>
+        <button class="p" style="flex:1; margin-top:0; width:auto;" onclick="openLahanModal(false)">+ Lahan</button>
+      </div>
+    </div>
+    <div class="gr">
+      <div class="cd">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+          <h2 style="margin:0;">Catatan Lahan Aktif</h2>
+          <button class="m" onclick="openLahanModal(true)">✏️ Edit Lahan</button>
+        </div>
+        <div style="display:grid; gap:10px; margin-bottom:12px; padding:12px; background:var(--bg); border-radius:10px; border:1px solid var(--bd);">
+          <div style="display:flex; justify-content:space-between; font-size:0.95rem;"><span style="color:var(--mu)">Tahun Tanam / Umur</span><strong id="display_umur" style="color:var(--tx);">-</strong></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.95rem;"><span style="color:var(--mu)">Luas Total</span><strong id="display_luas" style="color:var(--tx);">0 ha</strong></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.95rem;"><span style="color:var(--mu)">Area Tidak Ditanam</span><strong id="display_abstrak" style="color:var(--rd);">0 m²</strong></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.95rem; border-top:1px dashed var(--bd); padding-top:8px;"><span style="color:var(--mu)">Luas Efektif Tanam</span><strong id="display_efektif" style="color:var(--g);">0 m²</strong></div>
+          <div style="display:flex; justify-content:space-between; font-size:0.95rem; border-top:1px dashed var(--bd); padding-top:8px;"><span style="color:var(--mu)">Pola & Jarak</span><strong id="display_pola_jarak" style="color:var(--tx);">-</strong></div>
+          <button class="x" style="margin-top:8px;" onclick="hapusLahan()">Hapus Lahan Ini</button>
+        </div>
+        <div class="r">
+          <div style="flex:1"><label>Cadangan sulaman (%)</label><input class="k" id="cad" type="number" min="0" value="15"></div>
+          <div style="flex:1"><label>Harga bibit (Rp/bibit)</label><input class="k" id="hb" type="text" inputmode="numeric" value="25.000"></div>
+        </div>
+        <p class="nt">Harga bibit contoh (estimasi), ganti sesuai harga penangkar.</p>
+      </div>
+      <div>
+        <div class="big"><small>TOTAL BIBIT DISIAPKAN</small><b id="o1">0</b><span id="o1s"></span></div>
+        <div class="k-grid">
+          <div><small>Pokok ideal</small><b id="o2">0</b></div>
+          <div><small>Populasi per ha</small><b id="o4">0</b></div>
+          <div><small>Estimasi biaya bibit</small><b id="o5">0</b></div>
+        </div>
+        <div class="cd" style="margin-top:12px"><h2>Visualisasi pola tanam</h2><svg id="pv" viewBox="0 0 300 160" role="img" aria-label="Pola tanam"></svg><p class="nt" id="pvn"></p></div>
+      </div>
+    </div>
+    <div class="cd" style="margin-top:12px">
+      <h2>🧺 Riwayat Panen (Semua Lahan)</h2>
+      <div id="pl"></div>
+    </div>
+  </section>
+
+</div>
+
+<!-- MODAL GLOBAL -->
+<div class="modal-backdrop" id="app_modal" onclick="if(event.target===this) closeModal()">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3 id="modal_title">Judul</h3>
+      <button class="modal-close" onclick="closeModal()">&times;</button>
+    </div>
+    <div id="modal_body"></div>
+  </div>
+</div>
+
+<script>
+(function(){
+var $=function(i){return document.getElementById(i)};
+
+function esc(str){
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function getLocalDateString(dateObj){
+  var d = dateObj || new Date();
+  var y = d.getFullYear();
+  var m = String(d.getMonth() + 1).padStart(2, "0");
+  var day = String(d.getDate()).padStart(2, "0");
+  return y + "-" + m + "-" + day;
+}
+
+var S = {
+  profile: "Petani", lahan: [], activeLahanId: null, panen: [], pengeluaran: [],
+  pekerja: [], absensi: [], kasbon: [], kasbonLunas: [], hargaTbs: 0, riwayatHargaTbs: [],
+  gudang: [], hama: [], utangPiutang: [], f: {} 
+};
+
+function ensureIds(arr) {
+  if (!Array.isArray(arr)) return;
+  arr.forEach(function(item, idx) {
+    if (!item.id) item.id = "id_" + Date.now() + "_" + idx + "_" + Math.random().toString(36).slice(2, 6);
+  });
+}
+
+try{
+  var stored = JSON.parse(localStorage.getItem("nyawit_db")||"{}");
+  if(stored.profile) S.profile = stored.profile;
+  if(Array.isArray(stored.lahan)) S.lahan = stored.lahan;
+  if(stored.activeLahanId) S.activeLahanId = stored.activeLahanId;
+  if(Array.isArray(stored.panen)) S.panen = stored.panen;
+  if(Array.isArray(stored.pengeluaran)) S.pengeluaran = stored.pengeluaran;
+  if(Array.isArray(stored.pekerja)) S.pekerja = stored.pekerja;
+  if(Array.isArray(stored.absensi)) S.absensi = stored.absensi;
+  if(Array.isArray(stored.kasbon)) S.kasbon = stored.kasbon;
+  if(Array.isArray(stored.kasbonLunas)) S.kasbonLunas = stored.kasbonLunas;
+  if(stored.hargaTbs) S.hargaTbs = stored.hargaTbs;
+  if(Array.isArray(stored.riwayatHargaTbs)) S.riwayatHargaTbs = stored.riwayatHargaTbs;
+  if(Array.isArray(stored.gudang)) S.gudang = stored.gudang;
+  if(Array.isArray(stored.hama)) S.hama = stored.hama;
+  if(Array.isArray(stored.utangPiutang)) S.utangPiutang = stored.utangPiutang;
+  if(stored.f && typeof stored.f === 'object') S.f = stored.f;
+}catch(e){}
+
+if(!S.profile) S.profile = "Petani";
+if(!Array.isArray(S.lahan) || S.lahan.length === 0) {
+  S.lahan = [{ id: "lh_default", nama: "Lahan Utama", luas: 1, abstrak: 0, pola: "seg", jarak: 9, tahunTanam: 2020 }];
+  S.activeLahanId = S.lahan[0].id;
+}
+if(!S.activeLahanId || !S.lahan.some(function(l){ return l.id === S.activeLahanId; })) {
+  S.activeLahanId = S.lahan[0].id;
+}
+
+ensureIds(S.lahan);
+ensureIds(S.panen);
+ensureIds(S.pengeluaran);
+ensureIds(S.pekerja);
+ensureIds(S.absensi);
+ensureIds(S.kasbon);
+ensureIds(S.kasbonLunas);
+ensureIds(S.gudang);
+ensureIds(S.hama);
+ensureIds(S.utangPiutang);
+
+function sv(){
+  try{
+    localStorage.setItem("nyawit_db",JSON.stringify(S));
+  }catch(e){
+    console.warn("Gagal menyimpan ke localStorage", e);
+  }
+}
+sv(); 
+
+var num=function(i){
+  var el = typeof i === "string" ? $(i) : i; if(!el) return 0;
+  var val = el.value;
+  if (el.getAttribute('inputmode') === 'numeric') val = val.toString().replace(/\./g, '');
+  var parsed = parseFloat(val);
+  return isNaN(parsed) || parsed < 0 ? 0 : parsed;
+};
+function formatInputNumber(el) {
+    var raw = el.value.replace(/\D/g, '');
+    if (raw === '') { el.value = ''; return; }
+    var prevLen = el.value.length;
+    var prevStart = el.selectionStart || prevLen;
+    var formatted = parseInt(raw, 10).toLocaleString('id-ID');
+    el.value = formatted;
+    var diff = formatted.length - prevLen;
+    try { el.setSelectionRange(Math.max(0, prevStart + diff), Math.max(0, prevStart + diff)); } catch(_) {}
+}
+var rp=function(x){return(x<0?"-":"")+"Rp "+Math.round(Math.abs(x)).toLocaleString("id-ID")};
+var fm=function(x,d){return (Number.isFinite(x) ? x : 0).toLocaleString("id-ID",{maximumFractionDigits:d||0})};
+function fmtJuta(x){
+  var absVal = Math.abs(x);
+  var sign = x < 0 ? "-" : "";
+  var j = absVal / 1e6;
+  var txt = (j > 0 && j < 1) ? j.toLocaleString("id-ID",{maximumFractionDigits:1}) : Math.round(j).toLocaleString("id-ID");
+  return sign + txt + "jt";
+}
+var PU=[["Urea",1.5,5000],["SP-36",1,6000],["MOP (KCl)",1.5,8000],["Kieserit",1,4500]];
+var today=getLocalDateString();
+var currentYear = new Date().getFullYear();
+
+function haptic() { if(navigator.vibrate) navigator.vibrate(30); }
+
+function renderGreeting() {
+  $("greeting-text").textContent = "Halo, " + S.profile;
+}
+
+/* ============ MODAL & CONFIRM SYSTEM (WEBVIEW SAFE) ============ */
+var _confirmCallback = null;
+window.openModal = function(title, htmlContent) {
+  $("modal_title").textContent = title;
+  $("modal_body").innerHTML = htmlContent;
+  $("app_modal").classList.add("open");
+};
+window.closeModal = function() {
+  $("app_modal").classList.remove("open");
+  _confirmCallback = null;
+};
+window.showConfirmModal = function(title, message, onYes) {
+  _confirmCallback = onYes;
+  openModal(title, `
+    <p style="margin:6px 0 16px; color:var(--tx);">${esc(message)}</p>
+    <div class="r">
+      <button class="x" style="flex:1; padding:12px; font-weight:bold;" onclick="closeModal()">Batal</button>
+      <button class="p" style="flex:1; margin-top:0; padding:12px;" onclick="resolveConfirmModal()">Ya, Lanjutkan</button>
+    </div>
+  `);
+};
+window.resolveConfirmModal = function() {
+  var cb = _confirmCallback;
+  closeModal();
+  if (typeof cb === "function") cb();
+};
+window.viewFotoModal = function(src) {
+  openModal("Foto Nota", `<div style="text-align:center;"><img src="${esc(src)}" style="max-width:100%; border-radius:10px; border:1px solid var(--bd);"></div>`);
+};
+
+window.openProfileModal = function() {
+  haptic();
+  openModal("Ubah Nama Profil", `
+    <label>Nama Pemilik / Pengelola Kebun</label>
+    <input id="m_profile_name" type="text" value="${esc(S.profile)}">
+    <button class="p" onclick="saveProfileModal()">Simpan Nama</button>
+  `);
+};
+window.saveProfileModal = function() {
+  var baru = $("m_profile_name").value.trim();
+  if (baru) {
+    S.profile = baru;
+    sv();
+    renderGreeting();
+  }
+  closeModal();
+};
+
+window.openTbsModal = function() {
+  haptic();
+  openModal("Update Harga TBS Hari Ini", `
+    <label>Harga TBS Pabrik / Pengepul (Rp/kg)</label>
+    <input id="m_tbs_price" type="text" inputmode="numeric" value="${fm(S.hargaTbs || 0)}" oninput="this.value=this.value.replace(/\\D/g,'')?parseInt(this.value.replace(/\\D/g,''),10).toLocaleString('id-ID'):''">
+    <button class="p" onclick="saveTbsModal()">Simpan Harga TBS</button>
+  `);
+};
+window.saveTbsModal = function() {
+  var val = num("m_tbs_price");
+  S.hargaTbs = val;
+  if ($("ph")) { $("ph").value = fm(val); S.f["ph"] = $("ph").value; }
+  var idx = S.riwayatHargaTbs.findIndex(function(item) { return item.tgl === today; });
+  if (idx > -1) S.riwayatHargaTbs[idx].harga = S.hargaTbs;
+  else {
+    S.riwayatHargaTbs.push({ tgl: today, harga: S.hargaTbs });
+    if(S.riwayatHargaTbs.length > 30) S.riwayatHargaTbs.shift();
+  }
+  sv(); R(false); closeModal();
+};
+
+window.openLahanModal = function(isEdit) {
+  haptic();
+  var lh = isEdit ? (S.lahan.find(function(l) { return l.id === S.activeLahanId; }) || {}) : {};
+  openModal(isEdit ? "Edit Blok Lahan" : "Tambah Blok Lahan Baru", `
+    <label>Nama Blok / Lahan</label>
+    <input id="m_lh_nama" type="text" placeholder="Contoh: Blok A (Bukit)" value="${isEdit ? esc(lh.nama||'') : ''}">
+    <div class="r">
+      <div style="flex:1"><label>Luas Total (Ha)</label><input id="m_lh_luas" type="number" min="0.01" step="any" value="${isEdit ? lh.luas : 1}"></div>
+      <div style="flex:1"><label>Tahun Tanam</label><input id="m_lh_tahun" type="number" min="1980" max="${currentYear}" value="${isEdit ? (lh.tahunTanam || 2020) : currentYear}"></div>
+    </div>
+    <label>Area Tidak Ditanam / Rawa / Jalan (m²)</label>
+    <input id="m_lh_abstrak" type="number" min="0" step="any" value="${isEdit ? (lh.abstrak || 0) : 0}">
+    <div class="r">
+      <div style="flex:1">
+        <label>Pola Tanam</label>
+        <select id="m_lh_pola">
+          <option value="seg" ${lh.pola==='seg'?'selected':''}>Segitiga Sama Sisi</option>
+          <option value="emp" ${lh.pola==='emp'?'selected':''}>Segi Empat</option>
+          <option value="lim" ${lh.pola==='lim'?'selected':''}>Mata Lima</option>
+        </select>
+      </div>
+      <div style="flex:1"><label>Jarak Tanam (m)</label><input id="m_lh_jarak" type="number" min="1" step="any" value="${isEdit ? lh.jarak : 9}"></div>
+    </div>
+    <button class="p" onclick="saveLahanModal(${isEdit})">${isEdit ? 'Simpan Perubahan' : 'Tambah Lahan'}</button>
+  `);
+};
+
+window.saveLahanModal = function(isEdit) {
+  var nama = $("m_lh_nama").value.trim();
+  var luas = parseFloat($("m_lh_luas").value);
+  var tahunTanam = parseInt($("m_lh_tahun").value, 10) || currentYear;
+  var abstrak = parseFloat($("m_lh_abstrak").value) || 0;
+  var pola = $("m_lh_pola").value;
+  var jarak = parseFloat($("m_lh_jarak").value) || 9;
+  if (!nama) { alert("Nama lahan wajib diisi!"); return; }
+  if (isNaN(luas) || luas <= 0) { alert("Luas harus lebih dari 0!"); return; }
+
+  if (isEdit) {
+    var lh = S.lahan.find(function(l) { return l.id === S.activeLahanId; });
+    if (lh) {
+      lh.nama = nama; lh.luas = luas; lh.tahunTanam = tahunTanam;
+      lh.abstrak = abstrak; lh.pola = pola; lh.jarak = jarak;
+    }
+  } else {
+    var newId = "lh_" + Date.now();
+    S.lahan.push({ id: newId, nama: nama, luas: luas, tahunTanam: tahunTanam, abstrak: abstrak, pola: pola, jarak: jarak });
+    S.activeLahanId = newId;
+  }
+  sv(); renderLahanDropdown(); R(false); closeModal();
+};
+
+/* ============ FITUR EXTRA TBS & PANEN ============ */
+function computeEffectiveHarvestKg() {
+  var gross = num("pk");
+  var timbanganPengepul = num("pk_net");
+  var potWajib = num("pd_pot_wajib");
+  var potKualitas = num("pd_pot_kualitas");
+  var totalPot = potWajib + potKualitas;
+
+  var baseWeight = timbanganPengepul > 0 ? timbanganPengepul : gross;
+  var effKg = baseWeight > 0 ? Math.max(0, baseWeight - totalPot) : 0;
+  return { gross: gross, timbanganPengepul: timbanganPengepul, potWajib: potWajib, potKualitas: potKualitas, totalPot: totalPot, effKg: effKg };
+}
+
+window.hitungSusut = function() {
+  var calc = computeEffectiveHarvestKg();
+  if (calc.gross > 0 && calc.timbanganPengepul > 0) {
+    var susut = calc.gross - calc.timbanganPengepul;
+    var pct = (susut / calc.gross) * 100;
+    $("susut_info").style.display = "block";
+    $("susut_info").textContent = `Susut Timbang: ${fm(susut)} kg (${fm(pct, 1)}%) · Potongan: ${fm(calc.totalPot)} kg · Bersih: ${fm(calc.effKg)} kg`;
+  } else if (calc.totalPot > 0 || calc.gross > 0 || calc.timbanganPengepul > 0) {
+    $("susut_info").style.display = "block";
+    $("susut_info").textContent = `Potongan: ${fm(calc.totalPot)} kg · Berat Bersih: ${fm(calc.effKg)} kg`;
+  } else {
+    $("susut_info").style.display = "none";
+  }
+};
+
+window.hitungRotasiPanen = function() {
+  var lahanId = $("pd_lahan").value;
+  if(!lahanId) return;
+  var sorted = S.panen.filter(function(p){ return p.lahanId === lahanId; }).sort(function(a,b){return a.t<b.t?1:-1;});
+  var lastPanen = sorted[0];
+  
+  var infoEl = document.getElementById("info_rotasi");
+  if(!infoEl) {
+    infoEl = document.createElement("div");
+    infoEl.id = "info_rotasi";
+    infoEl.style.cssText = "font-size:0.85rem; color:var(--g); margin-top:8px; font-weight:bold;";
+    $("pd_lahan").parentNode.parentNode.after(infoEl);
+  }
+  
+  if(lastPanen) {
+    var d1 = new Date(lastPanen.t + "T00:00:00");
+    var d2 = new Date(($("pd").value || today) + "T00:00:00");
+    var diff = Math.round((d2 - d1) / (1000*60*60*24));
+    if (diff >= 0) {
+      infoEl.textContent = `Rotasi panen: ${diff} hari sejak panen terakhir (${esc(lastPanen.t)}).`;
+    } else {
+      infoEl.textContent = `Tanggal panen ${Math.abs(diff)} hari lebih awal dari catatan (${esc(lastPanen.t)}).`;
+    }
+  } else {
+    infoEl.textContent = "Ini adalah panen pertama di lahan ini.";
+  }
+};
+
+window.editPanenById = function(id) {
+  var a = S.panen.find(function(x){ return x.id === id; });
+  if (!a) return;
+  haptic();
+  $("panen_edit_id").value = a.id;
+  $("panen_form_title").textContent = "✏️ Edit Catatan Panen";
+  $("pa").textContent = "💾 Simpan Perubahan Panen";
+  $("pa_cancel").style.display = "inline-block";
+
+  $("pd").value = a.t || today;
+  $("pd_lahan").value = a.lahanId || S.activeLahanId;
+  $("pd_pengepul").value = a.pengepul || "";
+  $("pd_kualitas").value = a.kualitas || "Matang";
+  $("pk").value = a.kgKebun || "";
+  var potW = a.potWajib || 0;
+  var potK = a.potKualitas || 0;
+  var pengepulVal = a.kgPengepul !== undefined ? a.kgPengepul : (a.kg + potW + potK);
+  $("pk_net").value = pengepulVal || "";
+  $("pd_pot_wajib").value = potW || "";
+  $("pd_pot_kualitas").value = potK || "";
+  $("ph").value = fm(a.h || 0);
+  $("pd_rendemen").value = a.rendemen || "";
+  $("pbr").value = a.brd || "";
+  $("phbr").value = fm(a.hbrd || 0);
+  $("pd_biaya_panen").value = fm(a.biayaPanen || 0);
+  hitungSusut();
+  hitungRotasiPanen();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+};
+
+window.batalEditPanen = function() {
+  $("panen_edit_id").value = "";
+  $("panen_form_title").textContent = "Catat Panen TBS";
+  $("pa").textContent = "➕ Tambah catatan panen";
+  $("pa_cancel").style.display = "none";
+  $("pk").value=""; $("pk_net").value=""; $("pbr").value="";
+  $("pd_pot_wajib").value=""; $("pd_pot_kualitas").value="";
+  $("pd_pengepul").value=""; $("pd_rendemen").value=""; $("pd_biaya_panen").value="0";
+  $("susut_info").style.display = "none";
+};
+
+window.hitungKalkulator = function() {
+  var air = parseFloat($("kalk_air").value) || 0;
+  var dosis = parseFloat($("kalk_dosis").value) || 0;
+  $("kalk_hasil").textContent = fm(air * dosis, 2);
+};
+
+window.hitungBagiHasil = function() {
+  var total = num("bagi_total");
+  var pctPemilik = parseFloat($("bagi_pemilik").value) || 0;
+  if(pctPemilik > 100) pctPemilik = 100;
+  if(pctPemilik < 0) pctPemilik = 0;
+  var pctPenggarap = 100 - pctPemilik;
+  $("bagi_penggarap").value = pctPenggarap;
+  $("hasil_pemilik").textContent = rp(total * (pctPemilik / 100));
+  $("hasil_penggarap").textContent = rp(total * (pctPenggarap / 100));
+};
+
+var recognition, isRecording = false;
+window.startVoiceInput = function() {
+  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+    alert("Browser tidak mendukung Input Suara. Gunakan Google Chrome."); return;
+  }
+  if (isRecording) { recognition.stop(); return; }
+  var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  recognition = new SpeechRecognition();
+  recognition.lang = 'id-ID';
+  recognition.onstart = function() { isRecording = true; $("mic_btn").classList.add("recording"); $("exp_ket").placeholder = "Mendengarkan..."; haptic(); };
+  recognition.onresult = function(event) {
+    var speechResult = event.results[0][0].transcript;
+    var currentVal = $("exp_ket").value;
+    $("exp_ket").value = currentVal ? currentVal + " " + speechResult : speechResult;
+  };
+  recognition.onend = function() { isRecording = false; $("mic_btn").classList.remove("recording"); $("exp_ket").placeholder = "Contoh: Beli alat panen..."; };
+  recognition.start();
+};
+
+window.previewFotoNota = function(event) {
+  var file = event.target.files[0];
+  if(!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    var img = new Image();
+    img.onload = function() {
+      var canvas = document.createElement('canvas');
+      var MAX = 900;
+      var w = img.width, h = img.height;
+      if(w > h) { if(w > MAX) { h = h * MAX / w; w = MAX; } }
+      else { if(h > MAX) { w = w * MAX / h; h = MAX; } }
+      canvas.width = Math.round(w); canvas.height = Math.round(h);
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      var dataUrl = canvas.toDataURL('image/jpeg', 0.72);
+      $("exp_foto_preview").innerHTML = `<img src="${esc(dataUrl)}" class="nota-preview" onclick="viewFotoModal(this.src)">`;
+      window._fotoNotaTmp = dataUrl;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+};
+
+/* ============ WEBVIEW-SAFE EXPORT, SHARE & PRINT ============ */
+function downloadOrFallbackText(filename, mimeType, textContent, label) {
+  try {
+    var blob = new Blob([textContent], { type: mimeType });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function() { URL.revokeObjectURL(url); }, 1500);
+  } catch (err) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(textContent).then(function() {
+        alert("Unduhan langsung diblokir WebView. Data " + label + " disalin ke clipboard.");
+      }).catch(function() {
+        openModal("Salin Data " + label, `<textarea readonly style="width:100%;height:220px;">${esc(textContent)}</textarea>`);
+      });
+    } else {
+      openModal("Salin Data " + label, `<textarea readonly style="width:100%;height:220px;">${esc(textContent)}</textarea>`);
+    }
+  }
+}
+
+window.cetakLaporan = function() {
+  haptic();
+  var printed = false;
+  try {
+    window.print();
+    printed = true;
+  } catch (err) {
+    printed = false;
+  }
+  if (!printed) {
+    var htmlLap = $("lap_print_area") ? $("lap_print_area").innerHTML : "";
+    openModal("Ringkasan Cetak Laporan", `
+      <div style="background:#fff;color:#111;padding:12px;border-radius:8px;font-size:0.9rem;">${htmlLap}</div>
+      <p class="nt">Jika dialog cetak tidak muncul di aplikasi WebView, gunakan tombol Kirim WA atau CSV.</p>
+    `);
+  }
+};
+
+window.kirimWhatsApp = function() {
+  haptic();
+  var periode = $("lap_filter_bulan").value;
+  var summary = getFilteredFinancials(periode);
+  var teks = `*LAPORAN KEBUN SAWIT - NYAWIT*\n` +
+             `Pengelola: ${S.profile}\n` +
+             `Periode: ${summary.labelPeriode}\n` +
+             `-----------------------------\n` +
+             `• Total TBS: ${fm(summary.tk)} kg\n` +
+             `• Est. CPO: ${fm(summary.estCpo, 1)} kg\n` +
+             `• Brondolan: ${fm(summary.tkBrd)} kg\n` +
+             `• Susut: ${fm(summary.totalSusut)} kg\n` +
+             `• Pendapatan: ${rp(summary.pd)}\n` +
+             `• Biaya Aktual: ${rp(summary.actualCost)}\n` +
+             `*LABA BERSIH: ${rp(summary.lb)}*\n` +
+             `(Est. Bibit & Pupuk semua lahan: ${rp(summary.estBibitPupukAllLands)})\n` +
+             `-----------------------------`;
+
+  if (navigator.share) {
+    navigator.share({ title: "Laporan Kebun Sawit - NYAWIT", text: teks }).catch(function() {
+      openShareFallback(teks);
+    });
+  } else {
+    openShareFallback(teks);
+  }
+};
+
+function openShareFallback(teks) {
+  var waUrl = "https://wa.me/?text=" + encodeURIComponent(teks);
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(teks).catch(function(){});
+  }
+  openModal("Bagikan Laporan WA", `
+    <p class="nt" style="margin-bottom:8px;">Teks laporan siap dibagikan (otomatis disalin bila clipboard tersedia):</p>
+    <textarea readonly style="width:100%;height:190px;font-size:0.85rem;">${esc(teks)}</textarea>
+    <a href="${esc(waUrl)}" target="_blank" rel="noopener" style="display:block;text-align:center;background:#25D366;color:#fff;padding:12px;border-radius:10px;text-decoration:none;font-weight:bold;margin-top:12px;">Buka Tautan WhatsApp</a>
+  `);
+}
+
+window.exportCSV = function() {
+  haptic();
+  var rows = [["Tanggal", "Lahan", "Pengepul", "Kualitas", "Timbangan Kebun (kg)", "Timbangan Pengepul (kg)", "Pot Wajib (kg)", "Pot Kualitas (kg)", "Berat Bersih (kg)", "Harga TBS", "Rendemen (%)", "Est CPO (kg)", "Brondolan (kg)", "Harga Brondolan", "Biaya Panen", "Total Pendapatan"]];
+  S.panen.forEach(function(p) {
+    var lh = S.lahan.find(function(x){return x.id === p.lahanId;}) || {nama:"-"};
+    var total = (p.kg * p.h) + ((p.brd||0)*(p.hbrd||0));
+    var estCpo = p.rendemen ? (p.kg * p.rendemen / 100) : 0;
+    var pKebun = p.kgPengepul !== undefined ? p.kgPengepul : (p.kg + (p.potWajib||0) + (p.potKualitas||0));
+    rows.push([
+      p.t, `"${String(lh.nama).replace(/"/g,'""')}"`, `"${String(p.pengepul||'-').replace(/"/g,'""')}"`, p.kualitas||'-',
+      p.kgKebun||0, pKebun, p.potWajib||0, p.potKualitas||0, p.kg||0,
+      p.h||0, p.rendemen||0, estCpo.toFixed(2), p.brd||0, p.hbrd||0, p.biayaPanen||0, total
+    ]);
+  });
+  var csvContent = "\uFEFF" + rows.map(function(e){ return e.join(";"); }).join("\n");
+  downloadOrFallbackText("Laporan_Panen_Nyawit_" + today + ".csv", "text/csv;charset=utf-8", csvContent, "CSV");
+};
+
+/* ============ BACKUP ============ */
+window.exportData = function() {
+  haptic();
+  downloadOrFallbackText("Nyawit_Backup_" + today + ".json", "application/json;charset=utf-8", JSON.stringify(S, null, 2), "Backup JSON");
+};
+window.importData = function(event) {
+  var file = event.target.files[0]; if (!file) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    try {
+      var importedData = JSON.parse(e.target.result);
+      if (importedData.profile && Array.isArray(importedData.lahan)) {
+        showConfirmModal("Impor Data Backup", "Data saat ini akan tertimpa dengan data backup. Lanjutkan?", function() {
+          localStorage.setItem("nyawit_db", JSON.stringify(importedData));
+          alert("Data berhasil diimpor!"); location.reload();
+        });
+      } else alert("Format file tidak valid.");
+    } catch(err) { alert("Gagal membaca file."); }
+  };
+  reader.readAsText(file); event.target.value = '';
+};
+
+/* ============ LAHAN ============ */
+window.renderLahanDropdown = function() {
+  ["select_lahan", "pd_lahan", "hm_lahan"].forEach(function(id) {
+    var sel = $(id); if(!sel) return;
+    var prev = sel.value;
+    sel.innerHTML = S.lahan.map(function(l) {
+      return `<option value="${esc(l.id)}" ${l.id === S.activeLahanId ? 'selected' : ''}>${esc(l.nama)} (${esc(l.luas)} ha)</option>`;
+    }).join("");
+    if (prev && id !== "select_lahan" && S.lahan.some(function(l){ return l.id === prev; })) sel.value = prev;
+  });
+
+  var flt = $("filter_panen_lahan");
+  if (flt) {
+    var curFlt = flt.value;
+    flt.innerHTML = `<option value="">Semua Lahan</option>` + S.lahan.map(function(l) {
+      return `<option value="${esc(l.id)}">${esc(l.nama)}</option>`;
+    }).join("");
+    flt.value = curFlt;
+  }
+  updateLahanUI();
+};
+window.gantiLahan = function() {
+  haptic(); S.activeLahanId = $("select_lahan").value; sv(); updateLahanUI(); R(false);
+};
+window.updateLahanUI = function() {
+  var lahan = S.lahan.find(function(l) { return l.id === S.activeLahanId; }); if(!lahan) return;
+  var total_m2 = lahan.luas * 10000;
+  var efektif_m2 = total_m2 - (lahan.abstrak || 0); if(efektif_m2 < 0) efektif_m2 = 0;
+  var thn = lahan.tahunTanam || 2020;
+  var umur = Math.max(0, currentYear - thn);
+  var statusTanam = umur >= 3 ? `<span class="badge">TM (${umur} thn)</span>` : `<span class="badge tbm">TBM (${umur} thn)</span>`;
+
+  $("display_umur").innerHTML = `${esc(thn)} · ${statusTanam}`;
+  $("display_luas").textContent = lahan.luas + " Hektar";
+  $("display_abstrak").textContent = fm(lahan.abstrak || 0) + " m²";
+  $("display_efektif").textContent = fm(efektif_m2) + " m²";
+  var polaText = {seg:"Segitiga", emp:"Segi empat", lim:"Mata lima"}[lahan.pola] || "Segitiga";
+  $("display_pola_jarak").textContent = polaText + " · " + lahan.jarak + " m";
+};
+window.hapusLahan = function() {
+  haptic();
+  if(S.lahan.length <= 1) { alert("Minimal 1 lahan."); return; }
+  var lahan = S.lahan.find(function(l) { return l.id === S.activeLahanId; });
+  showConfirmModal("Hapus Blok Lahan", "Hapus " + lahan.nama + "?", function() {
+    S.lahan = S.lahan.filter(function(l) { return l.id !== S.activeLahanId; });
+    S.activeLahanId = S.lahan[0].id; sv(); renderLahanDropdown(); R(false);
+  });
+};
+
+/* ============ PEKERJA, ABSENSI, KASBON & REKAP GAJI ============ */
+window.renderPekerjaDropdown = function() {
+  ["abs_pkr", "kas_pkr"].forEach(function(id) {
+    var sel = $(id); if(!sel) return;
+    var prev = sel.value;
+    sel.innerHTML = S.pekerja.map(function(p) { return `<option value="${esc(p.id)}">${esc(p.nama)} (${esc(p.jabatan)})</option>`; }).join("") || `<option value="">(Belum ada)</option>`;
+    if (prev && S.pekerja.some(function(p){ return p.id === prev; })) sel.value = prev;
+  });
+};
+
+function getLaborMetrics(periodeBulan) {
+  var biayaGajiKotor = 0;
+  var kasbonAktif = 0;
+  var kasbonDilunasi = 0;
+  var gajiBersihSetelahPotongan = 0;
+
+  S.pekerja.forEach(function(p) {
+    var hadirCount = S.absensi.filter(function(a) {
+      if (a.pkr_id !== p.id || a.status !== "Hadir") return false;
+      if (periodeBulan && (!a.tgl || !a.tgl.startsWith(periodeBulan))) return false;
+      return true;
+    }).length;
+    var kotor = hadirCount * (p.upah || 0);
+    var aktif = S.kasbon.filter(function(k) {
+      if (k.pkr_id !== p.id || k.lunas) return false;
+      if (periodeBulan && (!k.tgl || !k.tgl.startsWith(periodeBulan))) return false;
+      return true;
+    }).reduce(function(sum, k) { return sum + (k.jml || 0); }, 0);
+    var lunas = S.kasbonLunas.filter(function(kl) {
+      if (kl.pkr_id !== p.id) return false;
+      if (periodeBulan && (!kl.tglLunas || !kl.tglLunas.startsWith(periodeBulan))) return false;
+      return true;
+    }).reduce(function(sum, kl) { return sum + (kl.jml || 0); }, 0);
+
+    biayaGajiKotor += kotor;
+    kasbonAktif += aktif;
+    kasbonDilunasi += lunas;
+    gajiBersihSetelahPotongan += Math.max(0, kotor - aktif);
+  });
+
+  return {
+    biayaGajiKotor: biayaGajiKotor,
+    kasbonAktif: kasbonAktif,
+    kasbonDilunasi: kasbonDilunasi,
+    gajiBersihSetelahPotongan: gajiBersihSetelahPotongan
+  };
+}
+
+function renderRekapGaji() {
+  var el = $("rekap_gaji_list");
+  if (!el) return;
+  var periode = $("gaji_filter_bulan") ? $("gaji_filter_bulan").value : "";
+  if (S.pekerja.length === 0) {
+    el.innerHTML = `<div class="empty-state"><p>Tambahkan karyawan untuk melihat rekap gaji otomatis.</p></div>`;
+    return;
+  }
+  el.innerHTML = S.pekerja.map(function(p) {
+    var hadirCount = S.absensi.filter(function(a) {
+      if (a.pkr_id !== p.id || a.status !== "Hadir") return false;
+      if (periode && (!a.tgl || !a.tgl.startsWith(periode))) return false;
+      return true;
+    }).length;
+    var gajiKotor = hadirCount * (p.upah || 0);
+    var totalKas = S.kasbon.filter(function(k) {
+      if (k.pkr_id !== p.id || k.lunas) return false;
+      if (periode && (!k.tgl || !k.tgl.startsWith(periode))) return false;
+      return true;
+    }).reduce(function(sum, k) { return sum + (k.jml || 0); }, 0);
+    var totalLunas = S.kasbonLunas.filter(function(kl) {
+      if (kl.pkr_id !== p.id) return false;
+      if (periode && (!kl.tglLunas || !kl.tglLunas.startsWith(periode))) return false;
+      return true;
+    }).reduce(function(sum, kl) { return sum + (kl.jml || 0); }, 0);
+
+    var gajiBersih = Math.max(0, gajiKotor - totalKas);
+    var btnLunasi = totalKas > 0 ? `<button class="m" onclick="lunasiKasbon('${esc(p.id)}')">Lunasi Kasbon</button>` : "";
+    return `<div class="li" style="align-items:flex-start;">
+      <div style="flex:1;">
+        <b>${esc(p.nama)}</b> <small style="color:var(--mu)">(${esc(p.jabatan)})</small><br>
+        <small style="color:var(--mu)">Hadir: <b>${hadirCount} hari</b> (${rp(gajiKotor)}) · Kasbon Aktif: <span style="color:var(--rd)">-${rp(totalKas)}</span> · Dilunasi: <span style="color:var(--g)">${rp(totalLunas)}</span></small><br>
+        <strong style="color:var(--g); font-size:0.95rem;">Gaji Dibayarkan: ${rp(gajiBersih)}</strong>
+      </div>
+      ${btnLunasi}
+    </div>`;
+  }).join("");
+}
+
+window.lunasiKasbon = function(pkrId) {
+  haptic();
+  var p = S.pekerja.find(function(x){ return x.id === pkrId; });
+  var aktifItems = S.kasbon.filter(function(k) { return k.pkr_id === pkrId && !k.lunas; });
+  if (aktifItems.length === 0) return;
+  showConfirmModal("Lunasi Kasbon", "Lunasi semua kasbon aktif " + (p ? p.nama : "") + "?", function() {
+    aktifItems.forEach(function(k) {
+      S.kasbonLunas.push({
+        id: "kl_" + Date.now() + "_" + Math.random().toString(36).slice(2, 5),
+        pkr_id: k.pkr_id,
+        jml: k.jml || 0,
+        tglAwal: k.tgl || today,
+        tglLunas: today
+      });
+    });
+    S.kasbon = S.kasbon.filter(function(k) { return !(k.pkr_id === pkrId && !k.lunas); });
+    sv(); R(false);
+  });
+};
+
+function renderPekerja() {
+  var el = $("list_pekerja");
+  if(S.pekerja.length === 0) { el.innerHTML = `<div class="empty-state"><p>Belum ada data.</p></div>`; return; }
+  el.innerHTML = S.pekerja.map(function(p) {
+    return `<div class="li"><span><b>${esc(p.nama)}</b><br><small style="color:var(--mu)">${esc(p.jabatan)}</small></span><span style="color:var(--g); font-weight:bold;">${rp(p.upah)}/hr</span><button class="x" data-del="pekerja" data-id="${esc(p.id)}">Hapus</button></div>`;
+  }).join("");
+}
+$("btn_pkr").onclick = function() {
+  var nama = $("pkr_nama").value.trim(), jabatan = $("pkr_jabatan").value.trim(), upah = num("pkr_upah");
+  if(!nama || !jabatan) { alert("Isi nama dan jabatan!"); return; }
+  haptic(); S.pekerja.push({ id: "pkr_" + Date.now(), nama, jabatan, upah });
+  $("pkr_nama").value = ""; $("pkr_jabatan").value = "";
+  sv(); renderPekerja(); renderPekerjaDropdown(); R(false);
+};
+function renderKasbon() {
+  var el = $("list_kasbon");
+  var aktifList = S.kasbon.filter(function(k){ return !k.lunas; }).map(function(k){
+    return { id: k.id, tgl: k.tgl, pkr_id: k.pkr_id, jml: k.jml, isLunas: false };
+  });
+  var lunasList = S.kasbonLunas.map(function(kl){
+    return { id: kl.id, tgl: kl.tglLunas || kl.tglAwal, pkr_id: kl.pkr_id, jml: kl.jml, isLunas: true };
+  });
+  var combined = aktifList.concat(lunasList).sort(function(a,b){return a.tgl<b.tgl?1:-1});
+  if(combined.length === 0) { el.innerHTML = `<div class="empty-state"><p>Belum ada kasbon.</p></div>`; return; }
+  el.innerHTML = combined.map(function(k) {
+    var p = S.pekerja.find(function(x){return x.id === k.pkr_id;}) || {nama:"-"};
+    if (k.isLunas) {
+      return `<div class="li"><span><b>${esc(k.tgl)}</b> <span class="badge lunas">Lunas</span><br><small>${esc(p.nama)}</small></span><span style="color:var(--g); font-weight:bold;">${rp(k.jml)}</span></div>`;
+    }
+    return `<div class="li"><span><b>${esc(k.tgl)}</b><br><small>${esc(p.nama)}</small></span><span style="color:var(--rd); font-weight:bold;">- ${rp(k.jml)}</span><button class="x" data-del="kasbon" data-id="${esc(k.id)}">Hapus</button></div>`;
+  }).join("");
+}
+$("btn_kas").onclick = function() {
+  var tgl = $("kas_tgl").value, pkr_id = $("kas_pkr").value, jml = num("kas_jml");
+  if(!tgl || !pkr_id || jml <= 0) { alert("Lengkapi data!"); return; }
+  haptic(); S.kasbon.push({ id: "kas_" + Date.now(), tgl, pkr_id, jml, lunas: false });
+  sv(); renderKasbon(); R(false);
+};
+function renderAbsensi() {
+  var el = $("list_absensi");
+  if(S.absensi.length === 0) { el.innerHTML = `<div class="empty-state"><p>Belum ada absensi.</p></div>`; return; }
+  var list = S.absensi.slice().sort(function(a,b){return a.tgl<b.tgl?1:-1});
+  el.innerHTML = list.map(function(a) {
+    var p = S.pekerja.find(function(x){return x.id === a.pkr_id;}) || {nama:"-"};
+    var c = a.status === "Hadir" ? "var(--g)" : (a.status === "Alpa" ? "var(--rd)" : "var(--mu)");
+    return `<div class="li"><span><b>${esc(a.tgl)}</b><br><small>${esc(p.nama)}</small></span><span style="color:${c}; font-weight:bold;">${esc(a.status)}</span><button class="x" data-del="absensi" data-id="${esc(a.id)}">Hapus</button></div>`;
+  }).join("");
+}
+$("btn_abs").onclick = function() {
+  var tgl = $("abs_tgl").value, pkr_id = $("abs_pkr").value, status = $("abs_status").value;
+  if(!tgl || !pkr_id) { alert("Lengkapi data!"); return; }
+  haptic();
+  var dupIdx = S.absensi.findIndex(function(a) { return a.pkr_id === pkr_id && a.tgl === tgl; });
+  if (dupIdx > -1) {
+    var existing = S.absensi[dupIdx];
+    showConfirmModal("Absensi Sudah Ada", `Absensi tanggal ${tgl} sudah tercatat (${existing.status}). Perbarui menjadi "${status}"?`, function() {
+      S.absensi[dupIdx].status = status;
+      sv(); renderAbsensi(); renderRekapGaji(); R(false);
+    });
+    return;
+  }
+  S.absensi.push({ id: "abs_" + Date.now(), tgl, pkr_id, status });
+  sv(); renderAbsensi(); renderRekapGaji(); R(false);
+};
+
+/* ============ GUDANG INTERAKTIF ============ */
+function renderGudang() {
+  var el = $("list_gudang");
+  if(S.gudang.length === 0) { el.innerHTML = `<div class="empty-state"><p>Gudang masih kosong.</p></div>`; return; }
+  el.innerHTML = S.gudang.map(function(g) {
+    var batasMin = g.min !== undefined && g.min !== null ? Number(g.min) : 2;
+    var isLow = g.qty <= batasMin;
+    var c = isLow ? "var(--rd)" : "var(--g)";
+    return `<div class="li">
+      <div style="flex:1;"><b>${esc(g.nama)}</b><br><small style="color:${c}; font-weight:bold;">${isLow ? '⚠️ ' : ''}Sisa: ${fm(g.qty, 2)} ${esc(g.satuan)} (Min: ${fm(batasMin, 2)})</small></div>
+      <div class="btn-group">
+        <button class="m" onclick="ubahStokGudangById('${esc(g.id)}', 1)">+ Stok</button>
+        <button class="m" style="color:#b8860b;" onclick="ubahStokGudangById('${esc(g.id)}', -1)">Pakai</button>
+        <button class="x" data-del="gudang" data-id="${esc(g.id)}">Hapus</button>
+      </div>
+    </div>`;
+  }).join("");
+}
+window.ubahStokGudangById = function(id, arah) {
+  var g = S.gudang.find(function(x){ return x.id === id; });
+  if (!g) return;
+  haptic();
+  var judul = arah > 0 ? `Tambah Stok: ${g.nama}` : `Catat Pemakaian: ${g.nama}`;
+  openModal(judul, `
+    <p class="nt">Stok saat ini: <b>${fm(g.qty, 2)} ${esc(g.satuan)}</b></p>
+    <label>Jumlah (${esc(g.satuan)})</label>
+    <input id="m_gd_delta" type="number" step="any" min="0.01" value="1">
+    <button class="p" onclick="simpanStokGudangById('${esc(g.id)}', ${arah})">${arah > 0 ? 'Tambahkan ke Gudang' : 'Kurangi Stok (Dipakai)'}</button>
+  `);
+};
+window.simpanStokGudangById = function(id, arah) {
+  var g = S.gudang.find(function(x){ return x.id === id; });
+  if (!g) return;
+  var delta = parseFloat($("m_gd_delta").value) || 0;
+  if (delta <= 0) return;
+  if (arah < 0) {
+    g.qty = Math.max(0, g.qty - delta);
+  } else {
+    g.qty += delta;
+  }
+  sv(); renderGudang(); closeModal();
+};
+$("btn_gd").onclick = function() {
+  var nama = $("gd_nama").value.trim(), jml = num("gd_jml"), satuan = $("gd_satuan").value;
+  var minRaw = parseFloat($("gd_min").value);
+  var min = isNaN(minRaw) || minRaw < 0 ? 0 : minRaw;
+  if(!nama) { alert("Isi nama barang!"); return; }
+  if(jml <= 0) { alert("Jumlah harus > 0!"); return; }
+  haptic();
+  var existing = S.gudang.find(function(g) { return g.nama.toLowerCase() === nama.toLowerCase(); });
+  if(existing) { existing.qty += jml; existing.min = min; }
+  else { S.gudang.push({ id: "gd_" + Date.now(), nama, qty: jml, satuan, min }); }
+  $("gd_nama").value = ""; sv(); renderGudang(); R(false);
+};
+
+/* ============ HAMA ============ */
+function renderHama() {
+  var el = $("list_hama");
+  if(S.hama.length === 0) { el.innerHTML = `<div class="empty-state"><p>Belum ada catatan hama.</p></div>`; return; }
+  var list = S.hama.slice().sort(function(a,b){return a.tgl<b.tgl?1:-1});
+  el.innerHTML = list.map(function(h) {
+    var lh = S.lahan.find(function(x){return x.id === h.lahanId;}) || {nama:"-"};
+    var c = h.tingkat === "Berat" ? "var(--rd)" : (h.tingkat === "Sedang" ? "#e8892b" : "var(--mu)");
+    return `<div class="li" style="align-items:flex-start;"><div style="flex:1;"><b>${esc(h.jenis)}</b> <span style="color:${c};font-size:0.8rem;">(${esc(h.tingkat)})</span><br><small style="color:var(--mu);">${esc(h.tgl)} · ${esc(lh.nama)}<br>Tindakan: ${esc(h.tindakan)}</small></div><button class="x" data-del="hama" data-id="${esc(h.id)}">Hapus</button></div>`;
+  }).join("");
+}
+$("btn_hm").onclick = function() {
+  var tgl = $("hm_tgl").value, lahanId = $("hm_lahan").value, jenis = $("hm_jenis").value.trim();
+  var tingkat = $("hm_tingkat").value, tindakan = $("hm_tindakan").value.trim();
+  if(!tgl || !lahanId || !jenis) { alert("Lengkapi data!"); return; }
+  haptic(); S.hama.push({ id: "hm_" + Date.now(), tgl, lahanId, jenis, tingkat, tindakan: tindakan || "-" });
+  $("hm_jenis").value = ""; $("hm_tindakan").value = "";
+  sv(); renderHama(); R(false);
+};
+
+/* ============ UTANG PIUTANG ============ */
+function renderUtangPiutang() {
+  var el = $("list_up");
+  if(S.utangPiutang.length === 0) { el.innerHTML = `<div class="empty-state"><p>Belum ada catatan utang/piutang.</p></div>`; return; }
+  var list = S.utangPiutang.slice().sort(function(a,b){return a.tgl<b.tgl?1:-1});
+  el.innerHTML = list.map(function(u) {
+    var c = u.lunas ? "var(--mu)" : (u.jenis === "utang" ? "var(--rd)" : "var(--g)");
+    var label = u.jenis === "utang" ? "UTANG" : "PIUTANG";
+    var statusBadge = u.lunas ? ` <span class="badge lunas">Lunas</span>` : "";
+    var btnLunas = !u.lunas ? `<button class="m" onclick="tandaiLunasUp('${esc(u.id)}')">Lunas</button>` : "";
+    return `<div class="li"><div style="flex:1;"><b>${esc(u.nama)}</b> <span style="color:${c};font-size:0.75rem;font-weight:bold;">(${label})</span>${statusBadge}<br><small style="color:${c};font-weight:bold;">${rp(u.jml)}</small><br><small style="color:var(--mu);">${esc(u.tgl)} · ${esc(u.ket || "-")}</small></div><div class="btn-group">${btnLunas}<button class="x" data-del="utangPiutang" data-id="${esc(u.id)}">Hapus</button></div></div>`;
+  }).join("");
+}
+window.tandaiLunasUp = function(id) {
+  haptic();
+  var u = S.utangPiutang.find(function(x){ return x.id === id; });
+  if (u) { u.lunas = true; sv(); renderUtangPiutang(); R(false); }
+};
+$("btn_up").onclick = function() {
+  var jenis = $("up_jenis").value, nama = $("up_nama").value.trim(), jml = num("up_jml");
+  var tgl = $("up_tgl").value, ket = $("up_ket").value.trim();
+  if(!nama || jml <= 0) { alert("Lengkapi data!"); return; }
+  haptic(); S.utangPiutang.push({ id: "up_" + Date.now(), jenis, nama, jml, tgl: tgl || today, ket, lunas: false });
+  $("up_nama").value = ""; $("up_jml").value = "0"; $("up_ket").value = "";
+  sv(); renderUtangPiutang(); R(false);
+};
+
+/* ============ RENDER UTAMA ============ */
+var h="<tr><th>Pupuk</th><th>kg/pokok/th</th><th>Rp/kg</th></tr>";
+PU.forEach(function(p,i){h+='<tr><td>'+esc(p[0])+'</td><td><input class="k" id="pd'+i+'" type="number" min="0" step="any" value="'+p[1]+'"></td><td><input class="k" id="ph'+i+'" type="text" inputmode="numeric" value="'+fm(p[2])+'"></td></tr>'});
+$("pt").innerHTML=h;
+document.querySelectorAll(".k[id]").forEach(function(e){if(S.f[e.id]!==undefined)e.value=S.f[e.id]});
+if(!$("mulai").value)$("mulai").value=today;
+["pd", "exp_tgl", "abs_tgl", "kas_tgl", "hm_tgl", "up_tgl"].forEach(function(id) { if($(id) && !$(id).value) $(id).value = today; });
+
+function animateValue(el, target, type) {
+    if (!el) return;
+    var duration = 650, startTime = null;
+    function step(timestamp) {
+        if (!startTime) startTime = timestamp;
+        var progress = Math.min((timestamp - startTime) / duration, 1);
+        var easeOut = 1 - Math.pow(1 - progress, 3);
+        var currentVal = target * easeOut;
+        if (type === "rp") el.innerHTML = rp(currentVal);
+        else if (type === "ha") el.innerHTML = fm(currentVal, 2) + " ha";
+        else if (type === "kg") el.innerHTML = fm(currentVal) + " kg";
+        else if (type === "kg/ha/th") el.innerHTML = target ? fm(currentVal) + " kg/ha/th" : "-";
+        else el.innerHTML = fm(currentVal);
+        if (progress < 1) window.requestAnimationFrame(step);
+    }
+    window.requestAnimationFrame(step);
+}
+
+function donutChart(id, labels, values, colors) {
+  var svg = document.getElementById(id);
+  var total = values.reduce(function(a, b){ return a + b; }, 0);
+  if (total === 0) { svg.innerHTML = '<text x="150" y="100" text-anchor="middle" fill="currentColor" font-size="12">Belum ada biaya aktual</text>'; return; }
+  var cx = 150, cy = 72, r = 46, strokeW = 28;
+  var circumference = 2 * Math.PI * r;
+  var currentAngle = 0, paths = "", legend = "";
+  values.forEach(function(val, i) {
+    if (val <= 0) return;
+    var fraction = val / total;
+    var dashArray = fraction * circumference + " " + circumference;
+    var offset = -currentAngle * circumference;
+    paths += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${colors[i]}" stroke-width="${strokeW}" stroke-dasharray="${dashArray}" stroke-dashoffset="${offset}" transform="rotate(-90 ${cx} ${cy})" />`;
+    currentAngle += fraction;
+    var col = i % 2 === 0 ? 30 : 165;
+    var row = Math.floor(i / 2);
+    var ly = 148 + (row * 15);
+    legend += `<circle cx="${col}" cy="${ly - 4}" r="4" fill="${colors[i]}"/><text x="${col + 10}" y="${ly}" fill="currentColor" font-size="9.5">${esc(labels[i])} (${Math.round(fraction*100)}%)</text>`;
+  });
+  svg.innerHTML = paths + legend;
+}
+
+function lineChart(id, it) {
+  if(!it || it.length === 0) { $(id).innerHTML = ''; return; }
+  var mx = Math.max(0, Math.max.apply(0, it.map(function(a){ return a.v; })));
+  var mn = Math.min(0, Math.min.apply(0, it.map(function(a){ return a.v; })));
+  var rg = (mx - mn) || 1; 
+  var top = 20, bt = 130, z = top + (bt - top) * mx / rg; 
+  var pointSpacing = 60; 
+  var dynW = Math.max(300, it.length * pointSpacing);
+  var svg = document.getElementById(id);
+  svg.setAttribute('viewBox', '0 0 ' + dynW + ' 160');
+  svg.setAttribute('width', dynW); svg.setAttribute('height', '160');
+  var pL = pointSpacing / 2, pR = pointSpacing / 2;
+  var w = it.length > 1 ? (dynW - pL - pR) / (it.length - 1) : 0;
+  var gridLines = "", pathData = "", dotsAndLabels = "";
+  for(var g=0; g<=4; g++) {
+      var gy = top + (bt - top) * (g/4);
+      gridLines += `<line x1="0" x2="${dynW}" y1="${gy}" y2="${gy}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.15"/>`;
+  }
+  it.forEach(function(a, i) {
+    var x = it.length > 1 ? pL + i * w : dynW / 2; 
+    var y = z - (a.v / rg) * (bt - top);
+    gridLines += `<line x1="${x}" x2="${x}" y1="${top}" y2="${bt}" stroke="currentColor" stroke-dasharray="3 3" opacity="0.1"/>`;
+    if (i === 0) pathData += `M ${x} ${y}`; else pathData += ` L ${x} ${y}`;
+    dotsAndLabels += `<circle cx="${x}" cy="${y}" r="4" fill="var(--g)" stroke="var(--bg)" stroke-width="2"/>`;
+    dotsAndLabels += `<text x="${x}" y="${y - 10}" font-size="9" font-weight="bold" text-anchor="middle" fill="currentColor">${esc(a.t)}</text>`;
+    dotsAndLabels += `<text x="${x}" y="150" font-size="9" text-anchor="middle" fill="currentColor">${esc(a.l)}</text>`;
+  });
+  var linePath = it.length > 1 ? `<path d="${pathData}" fill="none" stroke="var(--g)" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"/>` : '';
+  $(id).innerHTML = gridLines + linePath + dotsAndLabels + `<line x1="0" x2="${dynW}" y1="${z}" y2="${z}" stroke="currentColor" opacity="0.3"/>`;
+}
+
+function chartHargaTbs(id, it) {
+  if(!it || it.length < 2) { $(id).innerHTML = '<text x="150" y="40" text-anchor="middle" fill="currentColor" font-size="10">Belum ada data tren</text>'; return; }
+  var mx = Math.max.apply(0, it.map(function(a){ return a.v; })), mn = Math.min.apply(0, it.map(function(a){ return a.v; }));
+  var rg = (mx - mn) || 1; var top = 10, bt = 70, w = 280/it.length;
+  var pathData = "", dots = "";
+  it.forEach(function(a, i){
+    var x = 10 + i * w + w/2;
+    var y = bt - ((a.v - mn) / rg) * (bt - top);
+    if (i === 0) pathData += `M ${x} ${y}`; else pathData += ` L ${x} ${y}`;
+    dots += `<circle cx="${x}" cy="${y}" r="2" fill="var(--g)"/>`;
+  });
+  $(id).innerHTML = `<path d="${pathData}" fill="none" stroke="var(--g)" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>` + dots + `<line x1="0" x2="300" y1="75" y2="75" stroke="currentColor" opacity="0.1"/>`;
+}
+
+function pat(){
+var lahan = S.lahan.find(function(l) { return l.id === S.activeLahanId; }) || {pola:"seg", jarak:9};
+var v=lahan.pola, s=lahan.jarak;
+var u=v=="seg"?36:32,hh=v=="seg"?u*.866:u,p="",i=0,r,c,x,y;
+function dot(x,y,o){p+='<circle class="dt" style="animation-delay:'+(i++*22)+'ms" cx="'+x+'" cy="'+y+'" r="7" fill="'+(o?"#f0b429":"#1f9a46")+'"/>'}
+for(r=0;r<5;r++)for(c=0;c<8;c++){x=22+c*u+(v=="seg"&&r%2?u/2:0);y=18+r*hh;if(x<285)dot(x,y)}
+if(v=="lim")for(r=0;r<4;r++)for(c=0;c<7;c++)dot(22+c*u+u/2,18+r*u+u/2,1);
+p+=v=="seg"?'<polygon points="22,18 '+(22+u)+',18 '+(22+u/2)+','+(18+hh)+'" fill="#f0b429" opacity=".35" stroke="#c08a2b"/>':'<polygon points="22,18 '+(22+u)+',18 '+(22+u)+','+(18+u)+' 22,'+(18+u)+'" fill="none" stroke="#c08a2b" stroke-width="2"/>';
+$("pv").innerHTML=p;
+$("pvn").textContent=v=="seg"?"Segitiga sama sisi (3 titik): jarak "+fm(s,1)+" m, jarak antar baris "+fm(s*.866,2)+" m.":v=="emp"?"Segi empat (4 titik): jarak antar pokok dan antar baris sama, "+fm(s,1)+" m.":"Mata lima (5 titik): 4 pokok di sudut persegi bersisi "+fm(s,1)+" m ditambah 1 pokok di tengah (oranye). Jarak terdekat "+fm(s/Math.sqrt(2),2)+" m."}
+
+function calcLandMetrics(lahan) {
+  var L = (lahan.luas * 10000) - (lahan.abstrak || 0);
+  if (L < 0) L = 0;
+  var s = lahan.jarak || 9, v = lahan.pola || "seg";
+  var d = v=="seg" ? 2/(Math.sqrt(3)*s*s) : v=="lim" ? 2/(s*s) : 1/(s*s);
+  var ideal = Math.round(L*d);
+  var cad = Math.ceil(ideal*num("cad")/100);
+  var tot = ideal + cad;
+  var bb = tot * num("hb");
+  var pupukTahunan = 0;
+  PU.forEach(function(p, idx){
+    pupukTahunan += (ideal * num("pd"+idx)) * num("ph"+idx);
+  });
+  return { L:L, d:d, ideal:ideal, cad:cad, tot:tot, bb:bb, pupukTahunan:pupukTahunan };
+}
+
+function K(){
+  var lahan = S.lahan.find(function(l) { return l.id === S.activeLahanId; }) || S.lahan[0];
+  return calcLandMetrics(lahan);
+}
+
+function getAllLandsTotals() {
+  var totalAreaM2 = 0, totalIdeal = 0, totalBibit = 0, totalBiayaBibit = 0, totalEstPupuk = 0;
+  S.lahan.forEach(function(lh) {
+    var m = calcLandMetrics(lh);
+    totalAreaM2 += m.L;
+    totalIdeal += m.ideal;
+    totalBibit += m.tot;
+    totalBiayaBibit += m.bb;
+    totalEstPupuk += m.pupukTahunan;
+  });
+  return {
+    totalAreaM2: totalAreaM2,
+    totalHa: totalAreaM2 / 10000,
+    totalIdeal: totalIdeal,
+    totalBibit: totalBibit,
+    totalBiayaBibit: totalBiayaBibit,
+    totalEstPupuk: totalEstPupuk
+  };
+}
+
+function pupuk(k){
+var t=0,h="<tr><th>Pupuk</th><th>kg/tahun</th><th>Est. Biaya</th></tr>";
+PU.forEach(function(p,i){var kg=k.ideal*num("pd"+i),c=kg*num("ph"+i);t+=c;h+="<tr><td>"+esc(p[0])+"</td><td>"+fm(kg)+"</td><td>"+rp(c)+"</td></tr>"});
+$("pr").innerHTML=h+"<tr><th colspan=2>Estimasi per tahun</th><th>"+rp(t)+"</th></tr>";
+var f=Math.max(1,Math.round(num("frek"))),j="",i,d,a=[];
+for(i=0;i<f;i++){d=new Date(($("mulai").value||today)+"T00:00:00");d.setDate(d.getDate()+Math.round(i*365/f));
+a=PU.map(function(p,n){return p[0]+" "+fm(k.ideal*num("pd"+n)/f)+" kg"});
+j+='<div class="li"><span><b>'+esc(d.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}))+"</b><br><small>"+esc(a.join(", "))+"</small></span><span>"+rp(t/f)+"</span></div>"}
+$("jd").innerHTML=j;return t}
+
+function panen(){
+  var m={},tk=0,tkTahunIni=0,pd=0,tkBrd=0,totalSusut=0,totalBiayaPanen=0;
+  var sortedPanen = S.panen.slice().sort(function(a,b){return a.t<b.t?1:-1});
+  var prefixTahun = String(currentYear) + "-";
+  
+  sortedPanen.forEach(function(a) {
+    tk += a.kg; pd += a.kg * a.h;
+    if (a.t && a.t.startsWith(prefixTahun)) tkTahunIni += a.kg;
+    tkBrd += (a.brd || 0); pd += (a.brd || 0) * (a.hbrd || 0);
+    totalSusut += (a.kgKebun ? (a.kgKebun - a.kg) : 0);
+    totalBiayaPanen += (a.biayaPanen || 0);
+    var ym = (a.t || today).slice(0,7);
+    m[ym] = (m[ym]||0) + a.kg + (a.brd || 0);
+  });
+
+  var fltLahan = $("filter_panen_lahan") ? $("filter_panen_lahan").value : "";
+  var fltBulan = $("filter_panen_bulan") ? $("filter_panen_bulan").value : "";
+  var filteredPanen = sortedPanen.filter(function(item) {
+    if (fltLahan && item.lahanId !== fltLahan) return false;
+    if (fltBulan && (!item.t || !item.t.startsWith(fltBulan))) return false;
+    return true;
+  });
+  
+  $("pl_panen").innerHTML = filteredPanen.map(function(a){
+    var lh = S.lahan.find(function(x){return x.id === a.lahanId;}) || {nama:"-"};
+    var brd = a.brd ? `<br><small style="color:var(--mu)">+ Brondolan: ${fm(a.brd)} kg</small>` : "";
+    var susut = a.kgKebun ? `<br><small style="color:var(--rd)">Susut: ${fm(a.kgKebun - a.kg)} kg</small>` : "";
+    var potInfo = (a.potWajib || a.potKualitas) ? ` · Pot: ${fm((a.potWajib||0)+(a.potKualitas||0))} kg` : "";
+    var rendInfo = a.rendemen ? ` · Rendemen: ${fm(a.rendemen, 1)}% (Est. CPO: ${fm(a.kg * a.rendemen / 100, 1)} kg)` : "";
+    var infoLain = `<small style="color:var(--mu); font-size:0.75rem;">${esc(lh.nama)} · ${esc(a.pengepul || "-")} · ${esc(a.kualitas || "-")}${potInfo}${rendInfo}</small>`;
+    return `<div class="li" style="align-items:flex-start;">
+      <div style="flex:1;">
+        <span>${esc(a.t)} · <b>${fm(a.kg)} kg TBS</b>${brd}${susut}</span><br>${infoLain}
+      </div>
+      <div style="text-align:right;">
+        <div style="color:var(--g); font-weight:bold; margin-bottom:4px;">${rp(a.kg*a.h + (a.brd||0)*(a.hbrd||0))}</div>
+        <div class="btn-group" style="justify-content:flex-end;">
+          <button class="m" onclick="editPanenById('${esc(a.id)}')">Edit</button>
+          <button class="x" data-del="panen" data-id="${esc(a.id)}">Hapus</button>
+        </div>
+      </div>
+    </div>`;
+  }).join("") || `<div class="empty-state"><p>Tidak ada catatan pada filter ini.</p></div>`;
+
+  var emptyHistory = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg><p>Belum ada catatan panen.</p></div>`;
+  
+  $("pl").innerHTML = sortedPanen.map(function(a){
+    var lh = S.lahan.find(function(x){return x.id === a.lahanId;}) || {nama:"-"};
+    return`<div class="li"><span>${esc(a.t)} (${esc(lh.nama)}) · ${fm(a.kg)} kg · ${rp(a.kg*a.h)}</span><div class="btn-group"><button class="m" onclick="editPanenById('${esc(a.id)}'); activateTab(document.querySelector('nav button[data-t=panen]'), true);">Edit</button><button class="x" data-del="panen" data-id="${esc(a.id)}">Hapus</button></div></div>`
+  }).join("") || emptyHistory;
+
+  var ks=Object.keys(m).sort().slice(-10); 
+  lineChart("gp",ks.map(function(q){return{l:q.slice(2),v:m[q],t:fm(m[q])}}).concat(ks.length?[]:[{l:"-",v:0,t:"0"}]));
+  $("gpn").textContent=ks.length?"Total "+fm(tk)+" kg TBS + "+fm(tkBrd)+" kg Brondolan":"Tambahkan catatan untuk melihat grafik.";
+  
+  return{tk:tk, tkTahunIni:tkTahunIni, pd:pd, tkBrd:tkBrd, totalSusut:totalSusut, totalBiayaPanen:totalBiayaPanen}
+}
+
+window.renderPengeluaran = function() {
+  var q = ($("filter_exp_cari") ? $("filter_exp_cari").value : "").toLowerCase().trim();
+  var list = S.pengeluaran.filter(function(item) {
+    if (!q) return true;
+    return (item.ket || "").toLowerCase().includes(q) || (item.tgl || "").includes(q);
+  });
+  $("list_exp").innerHTML = list.map(function(a){
+    var foto = a.foto ? `<img src="${esc(a.foto)}" class="nota-preview" onclick="viewFotoModal(this.src)">` : "";
+    return `<div class="li"><div style="flex:1;"><b>${esc(a.tgl)}</b> · ${esc(a.ket)}<br><small style="color:var(--rd);font-weight:bold;">- ${rp(a.jml)}</small></div>${foto}<button class="x" data-del="pengeluaran" data-id="${esc(a.id)}">Hapus</button></div>`;
+  }).join("") || `<div class="empty-state"><p>Belum ada pengeluaran.</p></div>`;
+};
+
+function renderReminder() {
+  var el = $("reminder_container");
+  if(!el) return;
+  var items = [];
+  S.lahan.forEach(function(lh) {
+    var last = S.panen.filter(function(p){ return p.lahanId === lh.id; }).sort(function(a,b){return a.t>b.t?-1:1;})[0];
+    var lastDate = last ? new Date(last.t + "T00:00:00") : null;
+    var daysAgo = lastDate ? Math.round((new Date(today + "T00:00:00") - lastDate) / (1000*60*60*24)) : 999;
+    var sisaHari = 10 - daysAgo;
+    items.push({ nama: lh.nama, sisa: sisaHari, pernahPanen: !!lastDate });
+  });
+  
+  if(items.length === 0) { el.innerHTML = ""; return; }
+  
+  el.innerHTML = items.map(function(it) {
+    if(!it.pernahPanen) return `<div class="reminder-card"><small>📍 ${esc(it.nama)}</small><div class="days">Belum Pernah Panen</div></div>`;
+    if(it.sisa < 0) {
+      return `<div class="reminder-card urgent"><small>⚠️ ${esc(it.nama)}</small><div class="days">Terlambat ${Math.abs(it.sisa)} hari</div></div>`;
+    } else if(it.sisa <= 3) {
+      return `<div class="reminder-card urgent"><small>📍 ${esc(it.nama)}</small><div class="days">Panen dalam ${it.sisa} hari</div></div>`;
+    } else {
+      return `<div class="reminder-card"><small>📍 ${esc(it.nama)}</small><div class="days">${it.sisa} hari lagi</div></div>`;
+    }
+  }).join("");
+}
+
+function getFilteredFinancials(periodeBulan) {
+  var allLands = getAllLandsTotals();
+  var tk = 0, pd = 0, tkBrd = 0, totalSusut = 0, totalBiayaPanen = 0, estCpo = 0;
+
+  S.panen.forEach(function(a) {
+    if (periodeBulan && (!a.t || !a.t.startsWith(periodeBulan))) return;
+    tk += a.kg;
+    pd += (a.kg * a.h) + ((a.brd || 0) * (a.hbrd || 0));
+    tkBrd += (a.brd || 0);
+    totalSusut += (a.kgKebun ? (a.kgKebun - a.kg) : 0);
+    totalBiayaPanen += (a.biayaPanen || 0);
+    if (a.rendemen) estCpo += (a.kg * a.rendemen / 100);
+  });
+
+  var lain = 0;
+  S.pengeluaran.forEach(function(exp) {
+    if (periodeBulan && (!exp.tgl || !exp.tgl.startsWith(periodeBulan))) return;
+    lain += exp.jml;
+  });
+
+  var labor = getLaborMetrics(periodeBulan);
+  var actualCost = lain + labor.gajiBersihSetelahPotongan + totalBiayaPanen;
+  var lb = pd - actualCost;
+  var estBibitPupukAllLands = allLands.totalBiayaBibit + allLands.totalEstPupuk;
+
+  return {
+    labelPeriode: periodeBulan ? ("Bulan " + periodeBulan) : "Semua Waktu",
+    tk: tk,
+    tkBrd: tkBrd,
+    estCpo: estCpo,
+    totalSusut: totalSusut,
+    pd: pd,
+    lain: lain,
+    totalBiayaPanen: totalBiayaPanen,
+    gajiKotor: labor.biayaGajiKotor,
+    kasbonAktif: labor.kasbonAktif,
+    gajiBersih: labor.gajiBersihSetelahPotongan,
+    actualCost: actualCost,
+    lb: lb,
+    estBibitAllLands: allLands.totalBiayaBibit,
+    estPupukAllLands: allLands.totalEstPupuk,
+    estBibitPupukAllLands: estBibitPupukAllLands,
+    totalHaAllLands: allLands.totalHa
+  };
+}
+
+function R(animateDash) {
+  var k=K();
+  pupuk(k);
+  var pn=panen();
+  var allFin = getFilteredFinancials("");
+
+  $("o1").textContent=fm(k.tot)+" bibit";
+  $("o1s").textContent="Termasuk cadangan "+num("cad")+"% untuk "+fm(k.L/10000,2)+" ha (blok aktif)";
+  $("o2").textContent=fm(k.ideal)+" pokok";
+  $("o4").textContent="~"+fm(k.d*10000)+" /ha";
+  $("o5").textContent=rp(k.bb);
+  pat();
+  
+  $("ut").innerHTML=`
+    <tr><td>Gaji Kotor (Hadir × Upah)</td><td>${rp(allFin.gajiKotor)}</td></tr>
+    <tr><td>Potongan Kasbon Aktif</td><td style="color:var(--rd);">-${rp(allFin.kasbonAktif)}</td></tr>
+    <tr><td>Gaji Bersih Dibayarkan</td><td>${rp(allFin.gajiBersih)}</td></tr>
+    <tr><td>Biaya Panen (Upah)</td><td>${rp(allFin.totalBiayaPanen)}</td></tr>
+    <tr><td>Pengeluaran Lain</td><td>${rp(allFin.lain)}</td></tr>
+    <tr><th>Total biaya aktual</th><th>${rp(allFin.actualCost)}</th></tr>
+    <tr><td>Pendapatan panen (Semua Lahan)</td><td>${rp(allFin.pd)}</td></tr>
+    <tr><th>Keuntungan bersih</th><th style='color:${allFin.lb<0?'var(--rd)':'var(--g)'}'>${rp(allFin.lb)}</th></tr>
+    <tr><td style="color:var(--mu);font-size:0.8rem;">Est. Bibit & Pupuk (Semua Lahan)</td><td style="color:var(--mu);font-size:0.8rem;">${rp(allFin.estBibitPupukAllLands)}</td></tr>
+  `;
+  
+  donutChart("gu", ["Gaji Bersih", "Panen", "Lain"], [allFin.gajiBersih, allFin.totalBiayaPanen, allFin.lain], ["#e8892b", "#3498db", "#c0392b"]);
+  
+  var it=[
+    {l:"Biaya",v:allFin.actualCost,t:fmtJuta(allFin.actualCost),c:"#c0392b"},
+    {l:"Pendapatan",v:allFin.pd,t:fmtJuta(allFin.pd),c:"#1f9a46"},
+    {l:"Laba",v:allFin.lb,t:fmtJuta(allFin.lb),c:allFin.lb<0?"#c0392b":"#f0b429"}
+  ];
+  var mxBar=Math.max(1, Math.max.apply(0, it.map(function(a){ return a.v; })));
+  var pBar="";
+  it.forEach(function(a,i){var w=280/it.length, x=10+i*w+w*.15, hh=(Math.max(0, a.v)/mxBar)*100, y=130-hh;
+    pBar+='<rect x="'+x+'" y="'+y+'" width="'+w*.7+'" height="'+Math.max(hh,1)+'" rx="3" fill="'+a.c+'"/><text x="'+(x+w*.35)+'" y="'+(y-5)+'" font-size="9" text-anchor="middle" fill="currentColor">'+esc(a.t)+'</text><text x="'+(x+w*.35)+'" y="150" font-size="9" text-anchor="middle" fill="currentColor">'+esc(a.l)+'</text>';
+  });
+  $("gd").innerHTML=pBar;
+
+  var haAll = allFin.totalHaAllLands;
+  var prodTahunan = haAll ? (pn.tkTahunIni / haAll) : 0;
+  var dashData = [
+    ["📊 Produktivitas (" + currentYear + ")", prodTahunan, "kg/ha/th"],
+    ["📐 Luas Efektif (All)", haAll, "ha"],
+    ["🧾 Biaya Aktual", allFin.actualCost, "rp"],
+    ["🧺 Total panen", pn.tk, "kg"],
+    ["💵 Pendapatan", allFin.pd, "rp"],
+    ["📈 Keuntungan", allFin.lb, "rp"],
+    ["🌱 Bibit (Blok Aktif)", k.tot, "num"],
+    ["📍 Total Lahan", S.lahan.length, "num"]
+  ];
+  $("ds").innerHTML=dashData.map(function(a, i){ return `<div class="cd"><small>${esc(a[0])}</small><b id="db_${i}">0</b></div>`; }).join("");
+
+  if (animateDash && $("dash").classList.contains("on")) {
+    dashData.forEach(function(a, i){ animateValue($("db_"+i), a[1], a[2]); });
+  } else {
+    dashData.forEach(function(a, i){
+      var el = $("db_"+i);
+      if(a[2] === "rp") el.innerHTML = rp(a[1]);
+      else if(a[2] === "ha") el.innerHTML = fm(a[1],2) + " ha";
+      else if(a[2] === "kg") el.innerHTML = fm(a[1]) + " kg";
+      else if(a[2] === "kg/ha/th") el.innerHTML = a[1] ? fm(a[1]) + " kg/ha/th" : "-";
+      else el.innerHTML = fm(a[1]);
+    });
+  }
+  
+  var lapBulan = $("lap_filter_bulan") ? $("lap_filter_bulan").value : "";
+  var lapData = getFilteredFinancials(lapBulan);
+  var totalUtang = 0, totalPiutang = 0;
+  S.utangPiutang.forEach(function(u) { if (u.lunas) return; if(u.jenis === "utang") totalUtang += u.jml; else totalPiutang += u.jml; });
+  
+  var labelPeriode = lapBulan ? `Periode: ${esc(lapBulan)} · ` : "Semua Waktu · ";
+  $("lap_tgl").textContent = labelPeriode + "Dicetak: " + new Date().toLocaleDateString('id-ID', {day:'numeric', month:'long', year:'numeric'});
+  $("lap_table").innerHTML = `
+    <tr><td>Total Panen TBS</td><td style="text-align:right; font-weight:bold;">${fm(lapData.tk)} kg</td></tr>
+    <tr><td>Est. CPO (dari Rendemen)</td><td style="text-align:right;">${fm(lapData.estCpo, 1)} kg</td></tr>
+    <tr><td>Total Panen Brondolan</td><td style="text-align:right; font-weight:bold;">${fm(lapData.tkBrd)} kg</td></tr>
+    <tr><td>Total Susut (Refraksi)</td><td style="text-align:right; color:var(--rd);">${fm(lapData.totalSusut)} kg</td></tr>
+    <tr><td>Total Pendapatan</td><td style="text-align:right; font-weight:bold; color:var(--g);">${rp(lapData.pd)}</td></tr>
+    <tr><td>Total Biaya Aktual</td><td style="text-align:right; font-weight:bold; color:var(--rd);">${rp(lapData.actualCost)}</td></tr>
+    <tr><td>Total Utang Aktif</td><td style="text-align:right; color:var(--rd);">${rp(totalUtang)}</td></tr>
+    <tr><td>Total Piutang Aktif</td><td style="text-align:right; color:var(--g);">${rp(totalPiutang)}</td></tr>
+    <tr><th style="font-size:1.1rem;">LABA BERSIH</th><th style="text-align:right; color:${lapData.lb<0?'var(--rd)':'var(--g)'}; font-size:1.2rem;">${rp(lapData.lb)}</th></tr>
+    <tr><td style="color:var(--mu);font-size:0.85rem;">Est. Bibit & Pupuk (Semua Lahan)</td><td style="text-align:right;color:var(--mu);font-size:0.85rem;">${rp(lapData.estBibitPupukAllLands)}</td></tr>
+  `;
+
+  renderPengeluaran(); renderPekerja(); renderRekapGaji(); renderAbsensi(); renderKasbon();
+  renderPekerjaDropdown(); renderGudang(); renderHama(); renderUtangPiutang(); renderReminder();
+  
+  $("dash_harga_tbs").textContent = rp(S.hargaTbs || 0) + " /kg";
+  chartHargaTbs("g_tbs_tren", (S.riwayatHargaTbs || []).map(function(a){ return {l:a.tgl, v:a.harga}; }));
+  hitungRotasiPanen();
+}
+
+window.R = R;
+window.renderRekapGaji = renderRekapGaji;
+
+function scrollToLatest() {
+    var wrapper = document.getElementById('chart-wrapper');
+    if (wrapper) setTimeout(function() { wrapper.scrollLeft = wrapper.scrollWidth; }, 50);
+}
+
+/* ============ LIQUID GLASS DRAG & SNAP ============ */
+var glass = document.getElementById('glass-pill');
+var nav = document.getElementById('nv');
+var isDraggingGlass = false;
+var dragMoved = false;
+var dragStartX = 0;
+var pillStartLeft = 0;
+var hoveredBtn = null;
+
+function moveGlass(btn) {
+  if (!glass || !btn || !nav || nav.classList.contains('compact') || isDraggingGlass) return;
+  var navRect = nav.getBoundingClientRect();
+  var btnRect = btn.getBoundingClientRect();
+  var leftPos = btnRect.left - navRect.left;
+  glass.style.width = btnRect.width + 'px';
+  glass.style.transform = 'translateX(' + leftPos + 'px)';
+}
+
+window.activateTab = function(btn, shouldScroll) {
+  if (!btn || !btn.dataset.t) return;
+  var tabId = btn.dataset.t;
+  document.querySelectorAll(".tab,nav button").forEach(function(a){a.classList.remove("on")});
+  $(tabId).classList.add("on");
+  btn.classList.add("on");
+  if (isCompact) {
+    nav.classList.remove('compact');
+    isCompact = false;
+    setTimeout(function(){ moveGlass(btn); if(shouldScroll) scrollToActiveMenu(btn); }, 400);
+  } else {
+    moveGlass(btn);
+    if (shouldScroll) scrollToActiveMenu(btn);
+  }
+  if (tabId === "panen") { scrollToLatest(); R(false); }
+  else if (tabId === "dash") { R(true); }
+  else { R(false); }
+};
+
+function findClosestNavBtn(pillCenterNavX) {
+  var btns = Array.from(nav.querySelectorAll('button[data-t]'));
+  var navRect = nav.getBoundingClientRect();
+  var bestBtn = btns[0];
+  var bestDist = Infinity;
+  btns.forEach(function(b) {
+    var r = b.getBoundingClientRect();
+    var center = (r.left - navRect.left) + r.width / 2;
+    var dist = Math.abs(pillCenterNavX - center);
+    if (dist < bestDist) {
+      bestDist = dist;
+      bestBtn = b;
+    }
+  });
+  return bestBtn;
+}
+
+function updateGlassDuringDrag(clientX) {
+  var navRect = nav.getBoundingClientRect();
+  var pillWidth = glass.offsetWidth;
+  var minLeft = 6;
+  var maxLeft = Math.max(minLeft, navRect.width - pillWidth - 6);
+  var rawLeft = pillStartLeft + (clientX - dragStartX);
+  var clampedLeft = Math.max(minLeft, Math.min(maxLeft, rawLeft));
+
+  glass.style.transform = 'translateX(' + clampedLeft + 'px) scale(1.05)';
+
+  var centerNavX = clampedLeft + pillWidth / 2;
+  var closest = findClosestNavBtn(centerNavX);
+  if (closest && closest !== hoveredBtn) {
+    hoveredBtn = closest;
+    haptic();
+    nav.querySelectorAll('button[data-t]').forEach(function(b) {
+      b.style.color = (b === closest) ? 'var(--tx)' : '';
+    });
+  }
+}
+
+function onGlassPointerDown(e) {
+  if (nav.classList.contains('compact')) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  var matrix = new DOMMatrix(getComputedStyle(glass).transform);
+  pillStartLeft = matrix.m41 || 0;
+  dragStartX = e.clientX;
+  isDraggingGlass = true;
+  dragMoved = false;
+  hoveredBtn = document.querySelector('nav button.on');
+  glass.classList.add('dragging');
+  if (glass.setPointerCapture) {
+    try { glass.setPointerCapture(e.pointerId); } catch (_) {}
+  }
+  e.preventDefault();
+}
+
+function onGlassPointerMove(e) {
+  if (!isDraggingGlass) return;
+  if (Math.abs(e.clientX - dragStartX) > 5) dragMoved = true;
+  if (dragMoved) updateGlassDuringDrag(e.clientX);
+}
+
+function finishGlassDrag(e) {
+  if (!isDraggingGlass) return;
+  isDraggingGlass = false;
+  glass.classList.remove('dragging');
+  if (glass.releasePointerCapture && e && e.pointerId !== undefined) {
+    try { glass.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+  nav.querySelectorAll('button[data-t]').forEach(function(b) {
+    b.style.color = '';
+  });
+
+  if (dragMoved && hoveredBtn) {
+    activateTab(hoveredBtn, true);
+  } else {
+    var activeBtn = document.querySelector('nav button.on');
+    if (activeBtn) moveGlass(activeBtn);
+  }
+  hoveredBtn = null;
+}
+
+glass.addEventListener('pointerdown', onGlassPointerDown);
+glass.addEventListener('pointermove', onGlassPointerMove);
+glass.addEventListener('pointerup', finishGlassDrag);
+glass.addEventListener('pointercancel', finishGlassDrag);
+
+nav.addEventListener('pointerdown', function(e) {
+  if (nav.classList.contains('compact') || e.target === glass) return;
+  if (e.pointerType === 'mouse' && e.button !== 0) return;
+  var matrix = new DOMMatrix(getComputedStyle(glass).transform);
+  pillStartLeft = matrix.m41 || 0;
+  dragStartX = e.clientX;
+  isDraggingGlass = true;
+  dragMoved = false;
+  hoveredBtn = document.querySelector('nav button.on');
+});
+
+window.addEventListener('pointermove', function(e) {
+  if (!isDraggingGlass || e.target === glass) return;
+  if (Math.abs(e.clientX - dragStartX) > 6) {
+    if (!dragMoved) {
+      dragMoved = true;
+      glass.classList.add('dragging');
+    }
+    updateGlassDuringDrag(e.clientX);
+  }
+});
+
+window.addEventListener('pointerup', function(e) {
+  if (!isDraggingGlass || e.target === glass) return;
+  var wasMoved = dragMoved;
+  var targetBtn = hoveredBtn;
+  isDraggingGlass = false;
+  dragMoved = false;
+  glass.classList.remove('dragging');
+  nav.querySelectorAll('button[data-t]').forEach(function(b) {
+    b.style.color = '';
+  });
+  if (wasMoved && targetBtn) {
+    window._suppressNextNavClick = true;
+    activateTab(targetBtn, true);
+    setTimeout(function() { window._suppressNextNavClick = false; }, 50);
+  }
+  hoveredBtn = null;
+});
+
+var lastScrollY = window.scrollY;
+var isCompact = false;
+
+window.addEventListener('scroll', function() {
+  if (!S.profile || isDraggingGlass) return;
+  var currentScrollY = window.scrollY;
+  if (currentScrollY > lastScrollY && currentScrollY > 100) {
+    if (!isCompact) { nav.classList.add('compact'); isCompact = true; }
+  } else if (currentScrollY < lastScrollY - 10) {
+    if (isCompact) {
+      nav.classList.remove('compact');
+      isCompact = false;
+      setTimeout(function() {
+        var activeBtn = document.querySelector('nav button.on');
+        if (activeBtn) moveGlass(activeBtn);
+      }, 400); 
+    }
+  }
+  lastScrollY = currentScrollY;
+});
+
+function scrollToActiveMenu(btn) {
+  if (!btn || !btn.scrollIntoView) return;
+  try { btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }); } catch(_) {}
+}
+
+document.addEventListener("input", function(e){
+  if (e.target.getAttribute('inputmode') === 'numeric') {
+    formatInputNumber(e.target);
+  }
+  if (e.target.closest("#pupuk")) {
+    var k = K();
+    pupuk(k);
+  } else if (e.target.closest("#plan")) {
+    var kLahan = K();
+    $("o1").textContent = fm(kLahan.tot) + " bibit";
+    $("o1s").textContent = "Termasuk cadangan " + num("cad") + "% untuk " + fm(kLahan.L/10000,2) + " ha (blok aktif)";
+    $("o2").textContent = fm(kLahan.ideal) + " pokok";
+    $("o4").textContent = "~" + fm(kLahan.d*10000) + " /ha";
+    $("o5").textContent = rp(kLahan.bb);
+  }
+});
+
+document.addEventListener("change", function(e){
+  if (e.target.classList.contains("k")) {
+    if (e.target.getAttribute('inputmode') === 'numeric') formatInputNumber(e.target);
+    if (e.target.id) { S.f[e.target.id] = e.target.value; sv(); }
+    R(false);
+  }
+});
+
+document.addEventListener("click", function(e){
+  var sb = e.target.closest("[data-sub]");
+  if(sb) {
+    haptic();
+    document.querySelectorAll(".sub-nav button").forEach(function(a){a.classList.remove("on")});
+    document.querySelectorAll(".sub-tab").forEach(function(a){a.classList.remove("on")});
+    sb.classList.add("on"); $(sb.dataset.sub).classList.add("on");
+    return;
+  }
+
+  var b=e.target.closest("[data-t]");
+  if(b){
+    if (window._suppressNextNavClick) return;
+    haptic();
+    activateTab(b, true);
+    return;
+  }
+
+  var delBtn = e.target.closest("[data-del]");
+  if (delBtn) {
+    var col = delBtn.dataset.del;
+    var itemId = delBtn.dataset.id;
+    if (Array.isArray(S[col]) && itemId) {
+      haptic();
+      showConfirmModal("Hapus Data", "Hapus data ini?", function() {
+        S[col] = S[col].filter(function(item){ return item.id !== itemId; });
+        if (col === "pekerja") {
+          S.absensi = S.absensi.filter(function(a){ return a.pkr_id !== itemId; });
+          S.kasbon = S.kasbon.filter(function(k){ return k.pkr_id !== itemId; });
+          S.kasbonLunas = S.kasbonLunas.filter(function(kl){ return kl.pkr_id !== itemId; });
+        }
+        if (col === "panen" && $("panen_edit_id").value === itemId) batalEditPanen();
+        sv(); R(false);
+      });
+    }
+    return;
+  }
+});
+
+$("pa").onclick = function(){
+  var lahanId = $("pd_lahan").value;
+  if(!lahanId) { alert("Belum ada lahan!"); return; }
+  var calc = computeEffectiveHarvestKg();
+  
+  if(calc.effKg <= 0 && num("pbr") <= 0) { alert("Isi berat panen!"); return; }
+  
+  haptic();
+  var editId = $("panen_edit_id").value;
+  var payload = {
+    id: editId || ("pn_" + Date.now()),
+    lahanId: lahanId, t: $("pd").value||today,
+    pengepul: $("pd_pengepul").value.trim(),
+    kualitas: $("pd_kualitas").value,
+    kgKebun: calc.gross,
+    kgPengepul: calc.timbanganPengepul > 0 ? calc.timbanganPengepul : calc.gross,
+    kg: calc.effKg,
+    potWajib: calc.potWajib,
+    potKualitas: calc.potKualitas,
+    h: num("ph"),
+    brd: num("pbr"), hbrd: num("phbr"),
+    rendemen: num("pd_rendemen"),
+    biayaPanen: num("pd_biaya_panen")
+  };
+
+  if (editId) {
+    var idx = S.panen.findIndex(function(x){ return x.id === editId; });
+    if (idx > -1) S.panen[idx] = payload;
+  } else {
+    S.panen.push(payload);
+  }
+  
+  batalEditPanen();
+  sv(); R(false); scrollToLatest(); 
+};
+
+$("btn_exp").onclick = function(){
+  var ket = $("exp_ket").value.trim(), jml = num("exp_jml");
+  if (!ket) { alert("Keterangan kosong!"); return; }
+  if (jml <= 0) { alert("Jumlah harus > 0!"); return; }
+  haptic();
+  S.pengeluaran.push({ id: "exp_" + Date.now(), tgl: $("exp_tgl").value || today, ket: ket, jml: jml, foto: window._fotoNotaTmp || null });
+  $("exp_ket").value = ""; $("exp_jml").value = "0"; $("exp_foto").value = ""; $("exp_foto_preview").innerHTML = "";
+  window._fotoNotaTmp = null;
+  sv(); R(false);
+};
+
+window.addEventListener('resize', function() {
+  if(!isCompact && S.profile) {
+    var activeBtn = document.querySelector('nav button.on');
+    if(activeBtn) moveGlass(activeBtn);
+  }
+});
+
+renderGreeting();
+renderLahanDropdown();
+R(true);
+
+setTimeout(function() {
+  var activeBtn = document.querySelector('nav button.on');
+  if (activeBtn) moveGlass(activeBtn);
+}, 100);
+
+})();
+</script>
+</body>
+</html>
