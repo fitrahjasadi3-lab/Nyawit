@@ -27,6 +27,10 @@
 *,*::before,*::after{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; padding-bottom: 125px;}
 
+.storage-alert{display:none;background:#c0392b;color:#fff;padding:10px 14px;border-radius:12px;margin-bottom:10px;font-size:0.88rem;align-items:center;justify-content:space-between;gap:10px;}
+.storage-alert.show{display:flex;}
+.storage-alert button{background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:bold;}
+
 .w{max-width:1040px;margin:0 auto;padding:12px}
 .hero{background:linear-gradient(120deg,#0f5a2a,#1f9a46);color:#fff;border-radius:16px;padding:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .hero-left { display: flex; align-items: center; gap: 14px; }
@@ -164,6 +168,7 @@ button svg{background:transparent !important;}
 .badge { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 0.72rem; font-weight: bold; background: var(--so); color: var(--g); border: 1px solid var(--bd); }
 .badge.tbm { background: var(--am); color: #b8860b; }
 .badge.lunas { background: var(--so); color: var(--g); }
+.badge.arsip { background: var(--bd); color: var(--mu); }
 .btn-group { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
 
 .modal-backdrop { position: fixed; inset: 0; background: rgba(0, 0, 0, 0.55); backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 2000; display: none; align-items: center; justify-content: center; padding: 16px; }
@@ -178,7 +183,7 @@ button svg{background:transparent !important;}
   body * { visibility: hidden; }
   #lap_print_area, #lap_print_area * { visibility: visible; }
   #lap_print_area { position: absolute; left: 0; top: 0; width: 100%; padding: 20px; }
-  nav, .hero, .sub-nav, button, .no-print { display: none !important; }
+  nav, .hero, .sub-nav, button, .no-print, .storage-alert { display: none !important; }
   .cd { border: 1px solid #000; }
 }
 </style>
@@ -186,6 +191,10 @@ button svg{background:transparent !important;}
 <body>
 
 <div class="w" id="main-app">
+  <div id="storage_alert" class="storage-alert" role="alert">
+    <span id="storage_alert_msg">Gagal menyimpan data ke penyimpanan lokal.</span>
+    <button type="button" onclick="hideStorageAlert()">Tutup</button>
+  </div>
   
   <div class="hero">
     <div class="hero-left">
@@ -367,6 +376,7 @@ button svg{background:transparent !important;}
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"></path><path d="M19 10v2a7 7 0 0 1-14 0v-2"></path><line x1="12" y1="19" x2="12" y2="23"></line><line x1="8" y1="23" x2="16" y2="23"></line></svg>
           </button>
         </div>
+        <p id="mic_status" class="nt" style="display:none; color:var(--rd);"></p>
 
         <label>Jumlah (Rp)</label>
         <input id="exp_jml" type="text" inputmode="numeric" value="0">
@@ -700,6 +710,19 @@ function getLocalDateString(dateObj){
   return y + "-" + m + "-" + day;
 }
 
+/* ============ BANNER ERROR PENYIMPANAN ============ */
+window.showStorageAlert = function(msg) {
+  var el = $("storage_alert");
+  var txt = $("storage_alert_msg");
+  if (!el || !txt) return;
+  txt.textContent = msg;
+  el.classList.add("show");
+};
+window.hideStorageAlert = function() {
+  var el = $("storage_alert");
+  if (el) el.classList.remove("show");
+};
+
 var S = {
   profile: "Petani", lahan: [], activeLahanId: null, panen: [], pengeluaran: [],
   pekerja: [], absensi: [], kasbon: [], kasbonLunas: [], hargaTbs: 0, riwayatHargaTbs: [],
@@ -714,7 +737,8 @@ function ensureIds(arr) {
 }
 
 try{
-  var stored = JSON.parse(localStorage.getItem("nyawit_db")||"{}");
+  var rawStored = localStorage.getItem("nyawit_db");
+  var stored = JSON.parse(rawStored || "{}");
   if(stored.profile) S.profile = stored.profile;
   if(Array.isArray(stored.lahan)) S.lahan = stored.lahan;
   if(stored.activeLahanId) S.activeLahanId = stored.activeLahanId;
@@ -730,7 +754,9 @@ try{
   if(Array.isArray(stored.hama)) S.hama = stored.hama;
   if(Array.isArray(stored.utangPiutang)) S.utangPiutang = stored.utangPiutang;
   if(stored.f && typeof stored.f === 'object') S.f = stored.f;
-}catch(e){}
+}catch(e){
+  showStorageAlert("Gagal membaca data tersimpan dari browser. Pastikan penyimpanan lokal diizinkan.");
+}
 
 if(!S.profile) S.profile = "Petani";
 if(!Array.isArray(S.lahan) || S.lahan.length === 0) {
@@ -754,9 +780,17 @@ ensureIds(S.utangPiutang);
 
 function sv(){
   try{
-    localStorage.setItem("nyawit_db",JSON.stringify(S));
+    localStorage.setItem("nyawit_db", JSON.stringify(S));
+    hideStorageAlert();
+    return true;
   }catch(e){
+    var isQuota = e && (e.name === "QuotaExceededError" || e.code === 22 || e.code === 1014);
+    var msg = isQuota
+      ? "Penyimpanan browser penuh! Data terbaru gagal disimpan. Ekspor JSON di menu Backup lalu hapus beberapa foto nota lama."
+      : "Gagal menyimpan data ke penyimpanan lokal (localStorage diblokir atau tidak tersedia). Segera ekspor backup JSON.";
+    showStorageAlert(msg);
     console.warn("Gagal menyimpan ke localStorage", e);
+    return false;
   }
 }
 sv(); 
@@ -792,6 +826,13 @@ var today=getLocalDateString();
 var currentYear = new Date().getFullYear();
 
 function haptic() { if(navigator.vibrate) navigator.vibrate(30); }
+
+function getLahanLabel(lahanId, arsipNama) {
+  var lh = S.lahan.find(function(x){ return x.id === lahanId; });
+  if (lh) return lh.nama;
+  if (arsipNama) return arsipNama + " (Arsip)";
+  return "Lahan Dihapus";
+}
 
 function renderGreeting() {
   $("greeting-text").textContent = "Halo, " + S.profile;
@@ -917,7 +958,7 @@ window.saveLahanModal = function(isEdit) {
   sv(); renderLahanDropdown(); R(false); closeModal();
 };
 
-/* ============ FITUR EXTRA TBS & PANEN ============ */
+/* ============ PERHITUNGAN SUSUT PANEN & BERAT BERSIH ============ */
 function computeEffectiveHarvestKg() {
   var gross = num("pk");
   var timbanganPengepul = num("pk_net");
@@ -927,21 +968,35 @@ function computeEffectiveHarvestKg() {
 
   var baseWeight = timbanganPengepul > 0 ? timbanganPengepul : gross;
   var effKg = baseWeight > 0 ? Math.max(0, baseWeight - totalPot) : 0;
-  return { gross: gross, timbanganPengepul: timbanganPengepul, potWajib: potWajib, potKualitas: potKualitas, totalPot: totalPot, effKg: effKg };
+  var susutTimbang = (gross > 0 && timbanganPengepul > 0) ? (gross - timbanganPengepul) : 0;
+  var susutTotal = gross > 0 ? Math.max(0, gross - effKg) : totalPot;
+  var pctSusutTotal = gross > 0 ? (susutTotal / gross) * 100 : 0;
+
+  return {
+    gross: gross,
+    timbanganPengepul: timbanganPengepul,
+    potWajib: potWajib,
+    potKualitas: potKualitas,
+    totalPot: totalPot,
+    susutTimbang: susutTimbang,
+    susutTotal: susutTotal,
+    pctSusutTotal: pctSusutTotal,
+    effKg: effKg
+  };
 }
 
 window.hitungSusut = function() {
   var calc = computeEffectiveHarvestKg();
+  var info = $("susut_info");
+  if (!info) return;
   if (calc.gross > 0 && calc.timbanganPengepul > 0) {
-    var susut = calc.gross - calc.timbanganPengepul;
-    var pct = (susut / calc.gross) * 100;
-    $("susut_info").style.display = "block";
-    $("susut_info").textContent = `Susut Timbang: ${fm(susut)} kg (${fm(pct, 1)}%) · Potongan: ${fm(calc.totalPot)} kg · Bersih: ${fm(calc.effKg)} kg`;
+    info.style.display = "block";
+    info.textContent = `Susut Timbang: ${fm(calc.susutTimbang)} kg · Potongan: ${fm(calc.totalPot)} kg · Susut Total: ${fm(calc.susutTotal)} kg (${fm(calc.pctSusutTotal, 1)}%) · Berat Bersih: ${fm(calc.effKg)} kg`;
   } else if (calc.totalPot > 0 || calc.gross > 0 || calc.timbanganPengepul > 0) {
-    $("susut_info").style.display = "block";
-    $("susut_info").textContent = `Potongan: ${fm(calc.totalPot)} kg · Berat Bersih: ${fm(calc.effKg)} kg`;
+    info.style.display = "block";
+    info.textContent = `Potongan: ${fm(calc.totalPot)} kg · Berat Bersih: ${fm(calc.effKg)} kg`;
   } else {
-    $("susut_info").style.display = "none";
+    info.style.display = "none";
   }
 };
 
@@ -983,7 +1038,11 @@ window.editPanenById = function(id) {
   $("pa_cancel").style.display = "inline-block";
 
   $("pd").value = a.t || today;
-  $("pd_lahan").value = a.lahanId || S.activeLahanId;
+  if (S.lahan.some(function(l){ return l.id === a.lahanId; })) {
+    $("pd_lahan").value = a.lahanId;
+  } else {
+    $("pd_lahan").value = S.activeLahanId;
+  }
   $("pd_pengepul").value = a.pengepul || "";
   $("pd_kualitas").value = a.kualitas || "Matang";
   $("pk").value = a.kgKebun || "";
@@ -1031,23 +1090,87 @@ window.hitungBagiHasil = function() {
   $("hasil_penggarap").textContent = rp(total * (pctPenggarap / 100));
 };
 
-var recognition, isRecording = false;
-window.startVoiceInput = function() {
-  if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-    alert("Browser tidak mendukung Input Suara. Gunakan Google Chrome."); return;
+/* ============ INPUT SUARA DENGAN PENANGANAN ERROR & IZIN ============ */
+var recognition = null, isRecording = false;
+function setMicStatus(msg, isError) {
+  var el = $("mic_status");
+  if (!el) return;
+  if (!msg) {
+    el.style.display = "none";
+    el.textContent = "";
+    return;
   }
-  if (isRecording) { recognition.stop(); return; }
+  el.style.display = "block";
+  el.style.color = isError ? "var(--rd)" : "var(--g)";
+  el.textContent = msg;
+}
+
+window.startVoiceInput = function() {
   var SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-  recognition = new SpeechRecognition();
-  recognition.lang = 'id-ID';
-  recognition.onstart = function() { isRecording = true; $("mic_btn").classList.add("recording"); $("exp_ket").placeholder = "Mendengarkan..."; haptic(); };
-  recognition.onresult = function(event) {
-    var speechResult = event.results[0][0].transcript;
-    var currentVal = $("exp_ket").value;
-    $("exp_ket").value = currentVal ? currentVal + " " + speechResult : speechResult;
-  };
-  recognition.onend = function() { isRecording = false; $("mic_btn").classList.remove("recording"); $("exp_ket").placeholder = "Contoh: Beli alat panen..."; };
-  recognition.start();
+  if (!SpeechRecognition) {
+    setMicStatus("Input suara tidak didukung di browser/WebView ini. Silakan ketik manual.", true);
+    return;
+  }
+  if (window.isSecureContext === false) {
+    setMicStatus("Izin mikrofon membutuhkan koneksi aman (HTTPS atau localhost).", true);
+    return;
+  }
+  if (isRecording && recognition) {
+    try { recognition.stop(); } catch (_) {}
+    return;
+  }
+
+  try {
+    recognition = new SpeechRecognition();
+    recognition.lang = 'id-ID';
+    recognition.interimResults = false;
+    recognition.maxAlternatives = 1;
+
+    recognition.onstart = function() {
+      isRecording = true;
+      $("mic_btn").classList.add("recording");
+      $("exp_ket").placeholder = "Mendengarkan...";
+      setMicStatus("Silakan bicara sekarang...", false);
+      haptic();
+    };
+    recognition.onresult = function(event) {
+      var speechResult = (event.results && event.results[0] && event.results[0][0])
+        ? event.results[0][0].transcript
+        : "";
+      if (speechResult) {
+        var currentVal = $("exp_ket").value;
+        $("exp_ket").value = currentVal ? currentVal + " " + speechResult : speechResult;
+        setMicStatus("Teks berhasil ditambahkan.", false);
+        setTimeout(function(){ setMicStatus("", false); }, 2500);
+      }
+    };
+    recognition.onerror = function(event) {
+      var err = event && event.error ? event.error : "unknown";
+      var msg = "Gagal menggunakan input suara.";
+      if (err === "not-allowed" || err === "service-not-allowed") {
+        msg = "Izin mikrofon ditolak. Aktifkan izin mikrofon di pengaturan browser/HP.";
+      } else if (err === "no-speech") {
+        msg = "Tidak ada suara yang terdeteksi. Coba bicara lebih dekat ke mikrofon.";
+      } else if (err === "audio-capture") {
+        msg = "Mikrofon tidak ditemukan atau sedang dipakai aplikasi lain.";
+      } else if (err === "network") {
+        msg = "Koneksi internet bermasalah untuk pengenalan suara.";
+      } else if (err === "aborted") {
+        msg = "Rekaman suara dibatalkan.";
+      }
+      setMicStatus(msg, true);
+    };
+    recognition.onend = function() {
+      isRecording = false;
+      $("mic_btn").classList.remove("recording");
+      $("exp_ket").placeholder = "Contoh: Beli alat panen...";
+    };
+    recognition.start();
+  } catch (e) {
+    isRecording = false;
+    $("mic_btn").classList.remove("recording");
+    setMicStatus("Tidak dapat memulai mikrofon: " + (e && e.message ? e.message : "izin/perangkat tidak tersedia."), true);
+  }
 };
 
 window.previewFotoNota = function(event) {
@@ -1098,22 +1221,47 @@ function downloadOrFallbackText(filename, mimeType, textContent, label) {
   }
 }
 
+function openPrintFallbackModal() {
+  var htmlLap = $("lap_print_area") ? $("lap_print_area").innerHTML : "";
+  openModal("Ringkasan Cetak Laporan", `
+    <div style="background:#fff;color:#111;padding:12px;border-radius:8px;font-size:0.9rem;">${htmlLap}</div>
+    <p class="nt">Dialog cetak PDF tidak tersedia atau diblokir oleh WebView ini. Gunakan tombol di bawah sebagai alternatif:</p>
+    <div class="r" style="margin-top:10px;">
+      <button class="wa" style="flex:1; padding:10px;" onclick="closeModal(); kirimWhatsApp();">📲 Kirim WA</button>
+      <button class="m" style="flex:1; padding:10px;" onclick="closeModal(); exportCSV();">📥 Unduh CSV</button>
+    </div>
+  `);
+}
+
 window.cetakLaporan = function() {
   haptic();
-  var printed = false;
+  if (typeof window.print !== "function") {
+    openPrintFallbackModal();
+    return;
+  }
+  var printEventFired = false;
+  var onBeforePrint = function() { printEventFired = true; };
+  var onAfterPrint = function() {
+    window.removeEventListener("beforeprint", onBeforePrint);
+    window.removeEventListener("afterprint", onAfterPrint);
+  };
+  window.addEventListener("beforeprint", onBeforePrint);
+  window.addEventListener("afterprint", onAfterPrint);
+
   try {
     window.print();
-    printed = true;
   } catch (err) {
-    printed = false;
+    onAfterPrint();
+    openPrintFallbackModal();
+    return;
   }
-  if (!printed) {
-    var htmlLap = $("lap_print_area") ? $("lap_print_area").innerHTML : "";
-    openModal("Ringkasan Cetak Laporan", `
-      <div style="background:#fff;color:#111;padding:12px;border-radius:8px;font-size:0.9rem;">${htmlLap}</div>
-      <p class="nt">Jika dialog cetak tidak muncul di aplikasi WebView, gunakan tombol Kirim WA atau CSV.</p>
-    `);
-  }
+
+  setTimeout(function() {
+    onAfterPrint();
+    if (!printEventFired) {
+      openPrintFallbackModal();
+    }
+  }, 1200);
 };
 
 window.kirimWhatsApp = function() {
@@ -1127,7 +1275,7 @@ window.kirimWhatsApp = function() {
              `• Total TBS: ${fm(summary.tk)} kg\n` +
              `• Est. CPO: ${fm(summary.estCpo, 1)} kg\n` +
              `• Brondolan: ${fm(summary.tkBrd)} kg\n` +
-             `• Susut: ${fm(summary.totalSusut)} kg\n` +
+             `• Susut Total: ${fm(summary.totalSusut)} kg\n` +
              `• Pendapatan: ${rp(summary.pd)}\n` +
              `• Biaya Aktual: ${rp(summary.actualCost)}\n` +
              `*LABA BERSIH: ${rp(summary.lb)}*\n` +
@@ -1159,12 +1307,12 @@ window.exportCSV = function() {
   haptic();
   var rows = [["Tanggal", "Lahan", "Pengepul", "Kualitas", "Timbangan Kebun (kg)", "Timbangan Pengepul (kg)", "Pot Wajib (kg)", "Pot Kualitas (kg)", "Berat Bersih (kg)", "Harga TBS", "Rendemen (%)", "Est CPO (kg)", "Brondolan (kg)", "Harga Brondolan", "Biaya Panen", "Total Pendapatan"]];
   S.panen.forEach(function(p) {
-    var lh = S.lahan.find(function(x){return x.id === p.lahanId;}) || {nama:"-"};
+    var lhNama = getLahanLabel(p.lahanId, p.lahanNamaArsip);
     var total = (p.kg * p.h) + ((p.brd||0)*(p.hbrd||0));
     var estCpo = p.rendemen ? (p.kg * p.rendemen / 100) : 0;
     var pKebun = p.kgPengepul !== undefined ? p.kgPengepul : (p.kg + (p.potWajib||0) + (p.potKualitas||0));
     rows.push([
-      p.t, `"${String(lh.nama).replace(/"/g,'""')}"`, `"${String(p.pengepul||'-').replace(/"/g,'""')}"`, p.kualitas||'-',
+      p.t, `"${String(lhNama).replace(/"/g,'""')}"`, `"${String(p.pengepul||'-').replace(/"/g,'""')}"`, p.kualitas||'-',
       p.kgKebun||0, pKebun, p.potWajib||0, p.potKualitas||0, p.kg||0,
       p.h||0, p.rendemen||0, estCpo.toFixed(2), p.brd||0, p.hbrd||0, p.biayaPanen||0, total
     ]);
@@ -1186,8 +1334,12 @@ window.importData = function(event) {
       var importedData = JSON.parse(e.target.result);
       if (importedData.profile && Array.isArray(importedData.lahan)) {
         showConfirmModal("Impor Data Backup", "Data saat ini akan tertimpa dengan data backup. Lanjutkan?", function() {
-          localStorage.setItem("nyawit_db", JSON.stringify(importedData));
-          alert("Data berhasil diimpor!"); location.reload();
+          try {
+            localStorage.setItem("nyawit_db", JSON.stringify(importedData));
+            alert("Data berhasil diimpor!"); location.reload();
+          } catch (err) {
+            showStorageAlert("Gagal menyimpan data impor ke localStorage (penyimpanan penuh atau diblokir).");
+          }
         });
       } else alert("Format file tidak valid.");
     } catch(err) { alert("Gagal membaca file."); }
@@ -1195,7 +1347,7 @@ window.importData = function(event) {
   reader.readAsText(file); event.target.value = '';
 };
 
-/* ============ LAHAN ============ */
+/* ============ LAHAN (DENGAN ARSIP / HAPUS CASCADE) ============ */
 window.renderLahanDropdown = function() {
   ["select_lahan", "pd_lahan", "hm_lahan"].forEach(function(id) {
     var sel = $(id); if(!sel) return;
@@ -1234,14 +1386,48 @@ window.updateLahanUI = function() {
   var polaText = {seg:"Segitiga", emp:"Segi empat", lim:"Mata lima"}[lahan.pola] || "Segitiga";
   $("display_pola_jarak").textContent = polaText + " · " + lahan.jarak + " m";
 };
+
 window.hapusLahan = function() {
   haptic();
-  if(S.lahan.length <= 1) { alert("Minimal 1 lahan."); return; }
+  if(S.lahan.length <= 1) { alert("Minimal 1 lahan harus tersisa."); return; }
   var lahan = S.lahan.find(function(l) { return l.id === S.activeLahanId; });
-  showConfirmModal("Hapus Blok Lahan", "Hapus " + lahan.nama + "?", function() {
-    S.lahan = S.lahan.filter(function(l) { return l.id !== S.activeLahanId; });
-    S.activeLahanId = S.lahan[0].id; sv(); renderLahanDropdown(); R(false);
-  });
+  if (!lahan) return;
+  var jmlPanen = S.panen.filter(function(p){ return p.lahanId === lahan.id; }).length;
+  var jmlHama = S.hama.filter(function(h){ return h.lahanId === lahan.id; }).length;
+
+  openModal("Hapus Blok Lahan", `
+    <p style="margin:6px 0 10px;">Lahan <b>${esc(lahan.nama)}</b> memiliki <b>${jmlPanen} catatan panen</b> dan <b>${jmlHama} catatan hama</b>.</p>
+    <p class="nt" style="margin-bottom:14px;">Pilih cara penanganan data terkait:</p>
+    <div style="display:grid; gap:8px;">
+      <button class="p" style="margin-top:0;" onclick="eksekusiHapusLahan('${esc(lahan.id)}', false)">Arsipkan Catatan (Disarankan)</button>
+      <button class="x" style="padding:12px; font-weight:bold;" onclick="eksekusiHapusLahan('${esc(lahan.id)}', true)">Hapus Lahan & Semua Catatan</button>
+      <button class="m" style="padding:10px;" onclick="closeModal()">Batal</button>
+    </div>
+  `);
+};
+
+window.eksekusiHapusLahan = function(lahanId, hapusSemua) {
+  var lahan = S.lahan.find(function(l) { return l.id === lahanId; });
+  if (!lahan) { closeModal(); return; }
+  var namaLama = lahan.nama;
+
+  if (hapusSemua) {
+    S.panen = S.panen.filter(function(p){ return p.lahanId !== lahanId; });
+    S.hama = S.hama.filter(function(h){ return h.lahanId !== lahanId; });
+  } else {
+    S.panen.forEach(function(p){
+      if (p.lahanId === lahanId) p.lahanNamaArsip = namaLama;
+    });
+    S.hama.forEach(function(h){
+      if (h.lahanId === lahanId) h.lahanNamaArsip = namaLama;
+    });
+  }
+
+  S.lahan = S.lahan.filter(function(l) { return l.id !== lahanId; });
+  S.activeLahanId = S.lahan[0].id;
+  if ($("panen_edit_id").value) batalEditPanen();
+  closeModal();
+  sv(); renderLahanDropdown(); R(false);
 };
 
 /* ============ PEKERJA, ABSENSI, KASBON & REKAP GAJI ============ */
@@ -1477,9 +1663,9 @@ function renderHama() {
   if(S.hama.length === 0) { el.innerHTML = `<div class="empty-state"><p>Belum ada catatan hama.</p></div>`; return; }
   var list = S.hama.slice().sort(function(a,b){return a.tgl<b.tgl?1:-1});
   el.innerHTML = list.map(function(h) {
-    var lh = S.lahan.find(function(x){return x.id === h.lahanId;}) || {nama:"-"};
+    var lhNama = getLahanLabel(h.lahanId, h.lahanNamaArsip);
     var c = h.tingkat === "Berat" ? "var(--rd)" : (h.tingkat === "Sedang" ? "#e8892b" : "var(--mu)");
-    return `<div class="li" style="align-items:flex-start;"><div style="flex:1;"><b>${esc(h.jenis)}</b> <span style="color:${c};font-size:0.8rem;">(${esc(h.tingkat)})</span><br><small style="color:var(--mu);">${esc(h.tgl)} · ${esc(lh.nama)}<br>Tindakan: ${esc(h.tindakan)}</small></div><button class="x" data-del="hama" data-id="${esc(h.id)}">Hapus</button></div>`;
+    return `<div class="li" style="align-items:flex-start;"><div style="flex:1;"><b>${esc(h.jenis)}</b> <span style="color:${c};font-size:0.8rem;">(${esc(h.tingkat)})</span><br><small style="color:var(--mu);">${esc(h.tgl)} · ${esc(lhNama)}<br>Tindakan: ${esc(h.tindakan)}</small></div><button class="x" data-del="hama" data-id="${esc(h.id)}">Hapus</button></div>`;
   }).join("");
 }
 $("btn_hm").onclick = function() {
@@ -1673,6 +1859,12 @@ a=PU.map(function(p,n){return p[0]+" "+fm(k.ideal*num("pd"+n)/f)+" kg"});
 j+='<div class="li"><span><b>'+esc(d.toLocaleDateString("id-ID",{day:"numeric",month:"short",year:"numeric"}))+"</b><br><small>"+esc(a.join(", "))+"</small></span><span>"+rp(t/f)+"</span></div>"}
 $("jd").innerHTML=j;return t}
 
+function getRecordSusut(a) {
+  var pot = (a.potWajib || 0) + (a.potKualitas || 0);
+  if (a.kgKebun && a.kgKebun > 0) return Math.max(0, a.kgKebun - a.kg);
+  return pot;
+}
+
 function panen(){
   var m={},tk=0,tkTahunIni=0,pd=0,tkBrd=0,totalSusut=0,totalBiayaPanen=0;
   var sortedPanen = S.panen.slice().sort(function(a,b){return a.t<b.t?1:-1});
@@ -1682,7 +1874,7 @@ function panen(){
     tk += a.kg; pd += a.kg * a.h;
     if (a.t && a.t.startsWith(prefixTahun)) tkTahunIni += a.kg;
     tkBrd += (a.brd || 0); pd += (a.brd || 0) * (a.hbrd || 0);
-    totalSusut += (a.kgKebun ? (a.kgKebun - a.kg) : 0);
+    totalSusut += getRecordSusut(a);
     totalBiayaPanen += (a.biayaPanen || 0);
     var ym = (a.t || today).slice(0,7);
     m[ym] = (m[ym]||0) + a.kg + (a.brd || 0);
@@ -1697,12 +1889,13 @@ function panen(){
   });
   
   $("pl_panen").innerHTML = filteredPanen.map(function(a){
-    var lh = S.lahan.find(function(x){return x.id === a.lahanId;}) || {nama:"-"};
+    var lhNama = getLahanLabel(a.lahanId, a.lahanNamaArsip);
     var brd = a.brd ? `<br><small style="color:var(--mu)">+ Brondolan: ${fm(a.brd)} kg</small>` : "";
-    var susut = a.kgKebun ? `<br><small style="color:var(--rd)">Susut: ${fm(a.kgKebun - a.kg)} kg</small>` : "";
+    var susutVal = getRecordSusut(a);
+    var susut = susutVal > 0 ? `<br><small style="color:var(--rd)">Susut Total: ${fm(susutVal)} kg</small>` : "";
     var potInfo = (a.potWajib || a.potKualitas) ? ` · Pot: ${fm((a.potWajib||0)+(a.potKualitas||0))} kg` : "";
     var rendInfo = a.rendemen ? ` · Rendemen: ${fm(a.rendemen, 1)}% (Est. CPO: ${fm(a.kg * a.rendemen / 100, 1)} kg)` : "";
-    var infoLain = `<small style="color:var(--mu); font-size:0.75rem;">${esc(lh.nama)} · ${esc(a.pengepul || "-")} · ${esc(a.kualitas || "-")}${potInfo}${rendInfo}</small>`;
+    var infoLain = `<small style="color:var(--mu); font-size:0.75rem;">${esc(lhNama)} · ${esc(a.pengepul || "-")} · ${esc(a.kualitas || "-")}${potInfo}${rendInfo}</small>`;
     return `<div class="li" style="align-items:flex-start;">
       <div style="flex:1;">
         <span>${esc(a.t)} · <b>${fm(a.kg)} kg TBS</b>${brd}${susut}</span><br>${infoLain}
@@ -1720,8 +1913,8 @@ function panen(){
   var emptyHistory = `<div class="empty-state"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path><line x1="3" y1="6" x2="21" y2="6"></line><path d="M16 10a4 4 0 0 1-8 0"></path></svg><p>Belum ada catatan panen.</p></div>`;
   
   $("pl").innerHTML = sortedPanen.map(function(a){
-    var lh = S.lahan.find(function(x){return x.id === a.lahanId;}) || {nama:"-"};
-    return`<div class="li"><span>${esc(a.t)} (${esc(lh.nama)}) · ${fm(a.kg)} kg · ${rp(a.kg*a.h)}</span><div class="btn-group"><button class="m" onclick="editPanenById('${esc(a.id)}'); activateTab(document.querySelector('nav button[data-t=panen]'), true);">Edit</button><button class="x" data-del="panen" data-id="${esc(a.id)}">Hapus</button></div></div>`
+    var lhNama = getLahanLabel(a.lahanId, a.lahanNamaArsip);
+    return`<div class="li"><span>${esc(a.t)} (${esc(lhNama)}) · ${fm(a.kg)} kg · ${rp(a.kg*a.h)}</span><div class="btn-group"><button class="m" onclick="editPanenById('${esc(a.id)}'); activateTab(document.querySelector('nav button[data-t=panen]'), true);">Edit</button><button class="x" data-del="panen" data-id="${esc(a.id)}">Hapus</button></div></div>`
   }).join("") || emptyHistory;
 
   var ks=Object.keys(m).sort().slice(-10); 
@@ -1778,7 +1971,7 @@ function getFilteredFinancials(periodeBulan) {
     tk += a.kg;
     pd += (a.kg * a.h) + ((a.brd || 0) * (a.hbrd || 0));
     tkBrd += (a.brd || 0);
-    totalSusut += (a.kgKebun ? (a.kgKebun - a.kg) : 0);
+    totalSusut += getRecordSusut(a);
     totalBiayaPanen += (a.biayaPanen || 0);
     if (a.rendemen) estCpo += (a.kg * a.rendemen / 100);
   });
@@ -1892,7 +2085,7 @@ function R(animateDash) {
     <tr><td>Total Panen TBS</td><td style="text-align:right; font-weight:bold;">${fm(lapData.tk)} kg</td></tr>
     <tr><td>Est. CPO (dari Rendemen)</td><td style="text-align:right;">${fm(lapData.estCpo, 1)} kg</td></tr>
     <tr><td>Total Panen Brondolan</td><td style="text-align:right; font-weight:bold;">${fm(lapData.tkBrd)} kg</td></tr>
-    <tr><td>Total Susut (Refraksi)</td><td style="text-align:right; color:var(--rd);">${fm(lapData.totalSusut)} kg</td></tr>
+    <tr><td>Total Susut (Timbang + Potongan)</td><td style="text-align:right; color:var(--rd);">${fm(lapData.totalSusut)} kg</td></tr>
     <tr><td>Total Pendapatan</td><td style="text-align:right; font-weight:bold; color:var(--g);">${rp(lapData.pd)}</td></tr>
     <tr><td>Total Biaya Aktual</td><td style="text-align:right; font-weight:bold; color:var(--rd);">${rp(lapData.actualCost)}</td></tr>
     <tr><td>Total Utang Aktif</td><td style="text-align:right; color:var(--rd);">${rp(totalUtang)}</td></tr>
