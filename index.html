@@ -32,7 +32,6 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-app
 .storage-alert button{background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:bold;}
 
 .w{max-width:1040px;margin:0 auto;padding:12px}
-/* PERBAIKAN 3: Memberi jarak margin-bottom antara header hijau dan kolom di bawahnya */
 .hero{background:linear-gradient(120deg,#0f5a2a,#1f9a46);color:#fff;border-radius:16px;padding:16px;margin-bottom:14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .hero-left { display: flex; align-items: center; gap: 14px; }
 .hero .lg{font-size:2.4rem;display:inline-block;animation:sw 3s ease-in-out infinite;transform-origin:50% 90%}
@@ -87,7 +86,6 @@ input,select{height: 46px;}
 textarea{min-height: 70px; resize: vertical;}
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g); box-shadow: 0 0 0 4px rgba(31, 154, 70, 0.15); }
 
-/* PERBAIKAN 2: Style radio button untuk pilihan Jenis Gaji */
 .radio-group { display: flex; gap: 20px; align-items: center; margin: 6px 0 10px; padding: 6px 0; }
 .radio-group label { display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; color: var(--tx); font-size: 0.95rem; font-weight: 500; }
 .radio-group input[type="radio"] { width: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--g); cursor: pointer; }
@@ -435,7 +433,6 @@ button svg{background:transparent !important;}
           <input id="pkr_nama" type="text" placeholder="Contoh: Budi">
           <label>Jabatan / Peran</label>
           <input id="pkr_jabatan" type="text" placeholder="Contoh: Pemanen / Mandor">
-          <!-- PERBAIKAN 2: Pilihan Jenis Gaji Bulanan / Harian -->
           <label>Jenis Gaji</label>
           <div class="radio-group">
             <label><input type="radio" name="pkr_tipe" value="bulanan" checked onchange="toggleTipeGaji()"> Bulanan</label>
@@ -736,6 +733,30 @@ function getLocalDateString(dateObj){
   return y + "-" + m + "-" + day;
 }
 
+function arrMax(arr, fallback) {
+  if (!arr || !arr.length) return fallback !== undefined ? fallback : 0;
+  return arr.reduce(function(acc, v){ return v > acc ? v : acc; }, arr[0]);
+}
+
+function arrMin(arr, fallback) {
+  if (!arr || !arr.length) return fallback !== undefined ? fallback : 0;
+  return arr.reduce(function(acc, v){ return v < acc ? v : acc; }, arr[0]);
+}
+
+function getTranslateX(el) {
+  var tr = getComputedStyle(el).transform;
+  if (!tr || tr === "none") return 0;
+  try {
+    if (typeof DOMMatrix !== "undefined") return new DOMMatrix(tr).m41 || 0;
+  } catch (_) {}
+  var m = tr.match(/matrix\(([^)]+)\)/);
+  if (m) {
+    var parts = m[1].split(",");
+    return parseFloat(parts[4]) || 0;
+  }
+  return 0;
+}
+
 /* ============ BANNER ERROR PENYIMPANAN ============ */
 window.showStorageAlert = function(msg) {
   var el = $("storage_alert");
@@ -922,7 +943,7 @@ window.openTbsModal = function() {
   haptic();
   openModal("Update Harga TBS Hari Ini", `
     <label>Harga TBS Pabrik / Pengepul (Rp/kg)</label>
-    <input id="m_tbs_price" type="text" inputmode="numeric" value="${fm(S.hargaTbs || 0)}" oninput="this.value=this.value.replace(/\\D/g,'')?parseInt(this.value.replace(/\\D/g,''),10).toLocaleString('id-ID'):''">
+    <input id="m_tbs_price" type="text" inputmode="numeric" value="${fm(S.hargaTbs || 0)}">
     <button class="p" onclick="saveTbsModal()">Simpan Harga TBS</button>
   `);
 };
@@ -942,6 +963,7 @@ window.saveTbsModal = function() {
 window.openLahanModal = function(isEdit) {
   haptic();
   var lh = isEdit ? (S.lahan.find(function(l) { return l.id === S.activeLahanId; }) || {}) : {};
+  if (isEdit && !lh.id) return;
   openModal(isEdit ? "Edit Blok Lahan" : "Tambah Blok Lahan Baru", `
     <label>Nama Blok / Lahan</label>
     <input id="m_lh_nama" type="text" placeholder="Contoh: Blok A (Bukit)" value="${isEdit ? esc(lh.nama||'') : ''}">
@@ -1826,7 +1848,6 @@ function animateValue(el, target, type) {
         if (type === "rp") el.innerHTML = rp(currentVal);
         else if (type === "ha") el.innerHTML = fm(currentVal, 2) + " ha";
         else if (type === "kg") el.innerHTML = fm(currentVal) + " kg";
-        /* PERBAIKAN 1: Menampilkan angka saja tanpa kg/ha/th */
         else if (type === "prod") el.innerHTML = target ? fm(currentVal) : "-";
         else el.innerHTML = fm(currentVal);
         if (progress < 1) window.requestAnimationFrame(step);
@@ -1858,8 +1879,9 @@ function donutChart(id, labels, values, colors) {
 
 function lineChart(id, it) {
   if(!it || it.length === 0) { $(id).innerHTML = ''; return; }
-  var mx = Math.max(0, Math.max.apply(0, it.map(function(a){ return a.v; })));
-  var mn = Math.min(0, Math.min.apply(0, it.map(function(a){ return a.v; })));
+  var vals = it.map(function(a){ return a.v; });
+  var mx = Math.max(0, arrMax(vals, 0));
+  var mn = Math.min(0, arrMin(vals, 0));
   var rg = (mx - mn) || 1; 
   var top = 20, bt = 130, z = top + (bt - top) * mx / rg; 
   var pointSpacing = 60; 
@@ -1889,7 +1911,8 @@ function lineChart(id, it) {
 
 function chartHargaTbs(id, it) {
   if(!it || it.length < 2) { $(id).innerHTML = '<text x="150" y="40" text-anchor="middle" fill="currentColor" font-size="10">Belum ada data tren</text>'; return; }
-  var mx = Math.max.apply(0, it.map(function(a){ return a.v; })), mn = Math.min.apply(0, it.map(function(a){ return a.v; }));
+  var vals = it.map(function(a){ return a.v; });
+  var mx = arrMax(vals, 0), mn = arrMin(vals, 0);
   var rg = (mx - mn) || 1; var top = 10, bt = 70, w = 280/it.length;
   var pathData = "", dots = "";
   it.forEach(function(a, i){
@@ -2030,7 +2053,7 @@ function panen(){
 
 window.renderPengeluaran = function() {
   var q = ($("filter_exp_cari") ? $("filter_exp_cari").value : "").toLowerCase().trim();
-  var list = S.pengeluaran.filter(function(item) {
+  var list = S.pengeluaran.slice().sort(function(a,b){return (a.tgl||"")<(b.tgl||"")?1:-1}).filter(function(item) {
     if (!q) return true;
     return (item.ket || "").toLowerCase().includes(q) || (item.tgl || "").includes(q);
   });
@@ -2150,7 +2173,7 @@ function R(animateDash) {
     {l:"Pendapatan",v:allFin.pd,t:fmtJuta(allFin.pd),c:"#1f9a46"},
     {l:"Laba",v:allFin.lb,t:fmtJuta(allFin.lb),c:allFin.lb<0?"#c0392b":"#f0b429"}
   ];
-  var mxBar=Math.max(1, Math.max.apply(0, it.map(function(a){ return a.v; })));
+  var mxBar=Math.max(1, arrMax(it.map(function(a){ return a.v; }), 0));
   var pBar="";
   it.forEach(function(a,i){var w=280/it.length, x=10+i*w+w*.15, hh=(Math.max(0, a.v)/mxBar)*100, y=130-hh;
     pBar+='<rect x="'+x+'" y="'+y+'" width="'+w*.7+'" height="'+Math.max(hh,1)+'" rx="3" fill="'+a.c+'"/><text x="'+(x+w*.35)+'" y="'+(y-5)+'" font-size="9" text-anchor="middle" fill="currentColor">'+esc(a.t)+'</text><text x="'+(x+w*.35)+'" y="150" font-size="9" text-anchor="middle" fill="currentColor">'+esc(a.l)+'</text>';
@@ -2159,7 +2182,6 @@ function R(animateDash) {
 
   var haAll = allFin.totalHaAllLands;
   var prodTahunan = haAll ? (pn.tkTahunIni / haAll) : 0;
-  /* PERBAIKAN 1: Menggunakan tipe "prod" agar tidak menampilkan kg/ha/th */
   var dashData = [
     ["📊 Produktivitas (" + currentYear + ")", prodTahunan, "prod"],
     ["📐 Luas Efektif (All)", haAll, "ha"],
@@ -2243,8 +2265,10 @@ function moveGlass(btn) {
 window.activateTab = function(btn, shouldScroll) {
   if (!btn || !btn.dataset.t) return;
   var tabId = btn.dataset.t;
+  var targetTab = $(tabId);
+  if (!targetTab) return;
   document.querySelectorAll(".tab,nav button").forEach(function(a){a.classList.remove("on")});
-  $(tabId).classList.add("on");
+  targetTab.classList.add("on");
   btn.classList.add("on");
   if (isCompact) {
     nav.classList.remove('compact');
@@ -2300,8 +2324,7 @@ function updateGlassDuringDrag(clientX) {
 function onGlassPointerDown(e) {
   if (nav.classList.contains('compact')) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  var matrix = new DOMMatrix(getComputedStyle(glass).transform);
-  pillStartLeft = matrix.m41 || 0;
+  pillStartLeft = getTranslateX(glass);
   dragStartX = e.clientX;
   isDraggingGlass = true;
   dragMoved = false;
@@ -2347,8 +2370,7 @@ glass.addEventListener('pointercancel', finishGlassDrag);
 nav.addEventListener('pointerdown', function(e) {
   if (nav.classList.contains('compact') || e.target === glass) return;
   if (e.pointerType === 'mouse' && e.button !== 0) return;
-  var matrix = new DOMMatrix(getComputedStyle(glass).transform);
-  pillStartLeft = matrix.m41 || 0;
+  pillStartLeft = getTranslateX(glass);
   dragStartX = e.clientX;
   isDraggingGlass = true;
   dragMoved = false;
@@ -2436,7 +2458,9 @@ document.addEventListener("click", function(e){
     haptic();
     document.querySelectorAll(".sub-nav button").forEach(function(a){a.classList.remove("on")});
     document.querySelectorAll(".sub-tab").forEach(function(a){a.classList.remove("on")});
-    sb.classList.add("on"); $(sb.dataset.sub).classList.add("on");
+    sb.classList.add("on");
+    var subTarget = $(sb.dataset.sub);
+    if (subTarget) subTarget.classList.add("on");
     return;
   }
 
