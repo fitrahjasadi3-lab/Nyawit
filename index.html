@@ -262,80 +262,93 @@ button svg{background:transparent !important;}
   </section>
 
   <!-- MENU 2: PANEN -->
-  <section class="tab" id="panen"><div class="gr">
-  <div class="cd">
-    <h2 id="panen_form_title">Catat Panen TBS</h2>
-    <input type="hidden" id="panen_edit_id" value="">
-    
-    <div class="r">
-      <div style="flex:1">
-        <label>Tanggal Panen</label>
-        <input id="pd" type="date" onchange="hitungRotasiPanen()">
+  <section class="tab" id="panen">
+    <div class="cd" style="margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:8px;">
+        <h2 style="margin:0;">📅 Jadwal Panen Berikutnya</h2>
+        <div class="r" style="align-items:center; gap:6px;">
+          <label for="rotasi_hari" style="margin:0; font-size:0.82rem; white-space:nowrap;">Rotasi (hari):</label>
+          <input class="k" id="rotasi_hari" type="number" min="1" max="60" value="10" style="width:70px; height:34px; padding:4px 8px; font-size:0.88rem;" oninput="renderJadwalPanen(); renderReminder();">
+        </div>
       </div>
-      <div style="flex:1">
-        <label>Pilih Lahan</label>
-        <select id="pd_lahan" onchange="hitungRotasiPanen()"></select>
+      <div id="jadwal_panen_list" class="list-readonly" style="max-height:220px;"></div>
+    </div>
+
+    <div class="gr">
+      <div class="cd">
+        <h2 id="panen_form_title">Catat Panen TBS</h2>
+        <input type="hidden" id="panen_edit_id" value="">
+        
+        <div class="r">
+          <div style="flex:1">
+            <label>Tanggal Panen</label>
+            <input id="pd" type="date" onchange="hitungRotasiPanen()">
+          </div>
+          <div style="flex:1">
+            <label>Pilih Lahan</label>
+            <select id="pd_lahan" onchange="hitungRotasiPanen()"></select>
+          </div>
+        </div>
+
+        <label>Pengepul / Tujuan Jual</label>
+        <input id="pd_pengepul" type="text" placeholder="Contoh: Pengepul Pak Budi / PT. Sawit Jaya">
+
+        <label>Kualitas TBS</label>
+        <select id="pd_kualitas">
+          <option value="Matang">Matang (Baik)</option>
+          <option value="Mentah">Mentah (Potong Harga)</option>
+          <option value="Busuk">Terlalu Matang / Busuk</option>
+        </select>
+
+        <label style="color:var(--g); font-weight:bold; margin-top:16px;">Timbangan & Rincian Sortasi</label>
+        <div class="r">
+          <div style="flex:1"><label>Timbangan Kebun (kg)</label><input id="pk" type="number" min="0" step="any" oninput="hitungSusut()"></div>
+          <div style="flex:1"><label>Timbangan Pengepul (kg)</label><input id="pk_net" type="number" min="0" step="any" oninput="hitungSusut()"></div>
+        </div>
+        <div class="r">
+          <div style="flex:1"><label>Pot. Wajib / Air (kg)</label><input id="pd_pot_wajib" type="number" min="0" step="any" placeholder="0" oninput="hitungSusut()"></div>
+          <div style="flex:1"><label>Pot. Kualitas / Mentah (kg)</label><input id="pd_pot_kualitas" type="number" min="0" step="any" placeholder="0" oninput="hitungSusut()"></div>
+        </div>
+        <div id="susut_info" style="font-size:0.85rem; color:var(--rd); margin-top:6px; font-weight:bold; display:none;"></div>
+        
+        <div class="r" style="margin-top:10px;">
+          <div style="flex:1"><label>Harga TBS (Rp/kg)</label><input class="k" id="ph" type="text" inputmode="numeric" value="2.500"></div>
+          <div style="flex:1"><label>Rendemen (%)</label><input id="pd_rendemen" type="number" min="0" max="100" step="any" placeholder="Contoh: 20"></div>
+        </div>
+
+        <label style="color:var(--rd); font-weight:bold; margin-top:16px;">Brondolan (Buah Lepas)</label>
+        <div class="r">
+          <div style="flex:1"><label>Berat Brondolan (kg)</label><input id="pbr" type="number" min="0" step="any"></div>
+          <div style="flex:1"><label>Harga Brondolan (Rp/kg)</label><input class="k" id="phbr" type="text" inputmode="numeric" value="1.500"></div>
+        </div>
+
+        <label style="margin-top:16px;">Biaya Panen / Upah Pemanen (Rp)</label>
+        <input id="pd_biaya_panen" type="text" inputmode="numeric" value="0">
+
+        <div class="r">
+          <button class="p" id="pa">➕ Tambah catatan panen</button>
+          <button class="x" id="pa_cancel" style="display:none; margin-top:12px; padding:14px;" onclick="batalEditPanen()">Batal</button>
+        </div>
+      </div>
+
+      <div class="cd">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h2 style="margin:0;">📋 Catatan Terbaru</h2>
+          <div class="r" style="flex:1; min-width:210px;">
+            <select id="filter_panen_lahan" onchange="R(false)" style="height:36px; padding:4px 8px; font-size:0.82rem;"></select>
+            <input type="month" id="filter_panen_bulan" onchange="R(false)" style="height:36px; padding:4px 8px; font-size:0.82rem;">
+          </div>
+        </div>
+        <div id="pl_panen" class="list-readonly"></div>
+
+        <h2 style="margin-top:24px;">📈 Grafik Hasil Panen (Bersih)</h2>
+        <div class="chart-wrapper" id="chart-wrapper">
+          <svg class="chart-svg" id="gp"></svg>
+        </div>
+        <p class="nt" id="gpn"></p>
       </div>
     </div>
-
-    <label>Pengepul / Tujuan Jual</label>
-    <input id="pd_pengepul" type="text" placeholder="Contoh: Pengepul Pak Budi / PT. Sawit Jaya">
-
-    <label>Kualitas TBS</label>
-    <select id="pd_kualitas">
-      <option value="Matang">Matang (Baik)</option>
-      <option value="Mentah">Mentah (Potong Harga)</option>
-      <option value="Busuk">Terlalu Matang / Busuk</option>
-    </select>
-
-    <label style="color:var(--g); font-weight:bold; margin-top:16px;">Timbangan & Rincian Sortasi</label>
-    <div class="r">
-      <div style="flex:1"><label>Timbangan Kebun (kg)</label><input id="pk" type="number" min="0" step="any" oninput="hitungSusut()"></div>
-      <div style="flex:1"><label>Timbangan Pengepul (kg)</label><input id="pk_net" type="number" min="0" step="any" oninput="hitungSusut()"></div>
-    </div>
-    <div class="r">
-      <div style="flex:1"><label>Pot. Wajib / Air (kg)</label><input id="pd_pot_wajib" type="number" min="0" step="any" placeholder="0" oninput="hitungSusut()"></div>
-      <div style="flex:1"><label>Pot. Kualitas / Mentah (kg)</label><input id="pd_pot_kualitas" type="number" min="0" step="any" placeholder="0" oninput="hitungSusut()"></div>
-    </div>
-    <div id="susut_info" style="font-size:0.85rem; color:var(--rd); margin-top:6px; font-weight:bold; display:none;"></div>
-    
-    <div class="r" style="margin-top:10px;">
-      <div style="flex:1"><label>Harga TBS (Rp/kg)</label><input class="k" id="ph" type="text" inputmode="numeric" value="2.500"></div>
-      <div style="flex:1"><label>Rendemen (%)</label><input id="pd_rendemen" type="number" min="0" max="100" step="any" placeholder="Contoh: 20"></div>
-    </div>
-
-    <label style="color:var(--rd); font-weight:bold; margin-top:16px;">Brondolan (Buah Lepas)</label>
-    <div class="r">
-      <div style="flex:1"><label>Berat Brondolan (kg)</label><input id="pbr" type="number" min="0" step="any"></div>
-      <div style="flex:1"><label>Harga Brondolan (Rp/kg)</label><input class="k" id="phbr" type="text" inputmode="numeric" value="1.500"></div>
-    </div>
-
-    <label style="margin-top:16px;">Biaya Panen / Upah Pemanen (Rp)</label>
-    <input id="pd_biaya_panen" type="text" inputmode="numeric" value="0">
-
-    <div class="r">
-      <button class="p" id="pa">➕ Tambah catatan panen</button>
-      <button class="x" id="pa_cancel" style="display:none; margin-top:12px; padding:14px;" onclick="batalEditPanen()">Batal</button>
-    </div>
-  </div>
-
-  <div class="cd">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
-      <h2 style="margin:0;">📋 Catatan Terbaru</h2>
-      <div class="r" style="flex:1; min-width:210px;">
-        <select id="filter_panen_lahan" onchange="R(false)" style="height:36px; padding:4px 8px; font-size:0.82rem;"></select>
-        <input type="month" id="filter_panen_bulan" onchange="R(false)" style="height:36px; padding:4px 8px; font-size:0.82rem;">
-      </div>
-    </div>
-    <div id="pl_panen" class="list-readonly"></div>
-
-    <h2 style="margin-top:24px;">📈 Grafik Hasil Panen (Bersih)</h2>
-    <div class="chart-wrapper" id="chart-wrapper">
-      <svg class="chart-svg" id="gp"></svg>
-    </div>
-    <p class="nt" id="gpn"></p>
-  </div>
-  </div></section>
+  </section>
 
   <!-- MENU 3: LAINNYA -->
   <section class="tab" id="lainnya">
@@ -664,6 +677,7 @@ button svg{background:transparent !important;}
         <div class="big"><small>TOTAL BIBIT DISIAPKAN</small><b id="o1">0</b><span id="o1s"></span></div>
         <div class="k-grid">
           <div><small>Pokok ideal</small><b id="o2">0</b></div>
+          <div><small>Bibit cadangan (sulaman)</small><b id="o3">0</b></div>
           <div><small>Populasi per ha</small><b id="o4">0</b></div>
           <div><small>Estimasi biaya bibit</small><b id="o5">0</b></div>
         </div>
@@ -832,6 +846,12 @@ function getLahanLabel(lahanId, arsipNama) {
   if (lh) return lh.nama;
   if (arsipNama) return arsipNama + " (Arsip)";
   return "Lahan Dihapus";
+}
+
+function getRotasiHari() {
+  var el = $("rotasi_hari");
+  var v = el ? parseInt(el.value, 10) : 10;
+  return (!isNaN(v) && v >= 1) ? v : 10;
 }
 
 function renderGreeting() {
@@ -1026,6 +1046,67 @@ window.hitungRotasiPanen = function() {
   } else {
     infoEl.textContent = "Ini adalah panen pertama di lahan ini.";
   }
+};
+
+window.renderJadwalPanen = function() {
+  var el = $("jadwal_panen_list");
+  if (!el) return;
+  var rotasi = getRotasiHari();
+  var todayDate = new Date(today + "T00:00:00");
+
+  var items = S.lahan.map(function(lh) {
+    var last = S.panen.filter(function(p){ return p.lahanId === lh.id; })
+      .sort(function(a, b){ return a.t > b.t ? -1 : 1; })[0];
+    if (!last) {
+      return { nama: lh.nama, pernah: false };
+    }
+    var lastDate = new Date(last.t + "T00:00:00");
+    var nextDate = new Date(lastDate);
+    nextDate.setDate(nextDate.getDate() + rotasi);
+    var sisa = Math.round((nextDate - todayDate) / (1000 * 60 * 60 * 24));
+    return {
+      nama: lh.nama,
+      pernah: true,
+      tglTerakhir: last.t,
+      tglBerikutnya: getLocalDateString(nextDate),
+      sisa: sisa
+    };
+  });
+
+  if (items.length === 0) {
+    el.innerHTML = `<div class="empty-state"><p>Belum ada lahan.</p></div>`;
+    return;
+  }
+
+  el.innerHTML = items.map(function(it) {
+    if (!it.pernah) {
+      return `<div class="li">
+        <div style="flex:1;"><b>${esc(it.nama)}</b><br><small style="color:var(--mu);">Belum ada riwayat panen</small></div>
+        <span class="badge tbm">Belum Terjadwal</span>
+      </div>`;
+    }
+    var statusText, statusColor;
+    if (it.sisa < 0) {
+      statusText = "Terlambat " + Math.abs(it.sisa) + " hr";
+      statusColor = "var(--rd)";
+    } else if (it.sisa === 0) {
+      statusText = "Hari ini!";
+      statusColor = "var(--rd)";
+    } else if (it.sisa <= 3) {
+      statusText = it.sisa + " hari lagi";
+      statusColor = "#b8860b";
+    } else {
+      statusText = it.sisa + " hari lagi";
+      statusColor = "var(--g)";
+    }
+    return `<div class="li">
+      <div style="flex:1;">
+        <b>${esc(it.nama)}</b><br>
+        <small style="color:var(--mu);">Terakhir: ${esc(it.tglTerakhir)} · Berikutnya: <b style="color:var(--tx);">${esc(it.tglBerikutnya)}</b></small>
+      </div>
+      <strong style="color:${statusColor}; font-size:0.85rem; white-space:nowrap;">${esc(statusText)}</strong>
+    </div>`;
+  }).join("");
 };
 
 window.editPanenById = function(id) {
@@ -1939,12 +2020,13 @@ window.renderPengeluaran = function() {
 function renderReminder() {
   var el = $("reminder_container");
   if(!el) return;
+  var rotasi = getRotasiHari();
   var items = [];
   S.lahan.forEach(function(lh) {
     var last = S.panen.filter(function(p){ return p.lahanId === lh.id; }).sort(function(a,b){return a.t>b.t?-1:1;})[0];
     var lastDate = last ? new Date(last.t + "T00:00:00") : null;
     var daysAgo = lastDate ? Math.round((new Date(today + "T00:00:00") - lastDate) / (1000*60*60*24)) : 999;
-    var sisaHari = 10 - daysAgo;
+    var sisaHari = rotasi - daysAgo;
     items.push({ nama: lh.nama, sisa: sisaHari, pernahPanen: !!lastDate });
   });
   
@@ -2008,17 +2090,22 @@ function getFilteredFinancials(periodeBulan) {
   };
 }
 
+function updateBibitUI(k) {
+  $("o1").textContent = fm(k.tot) + " bibit";
+  $("o1s").textContent = "Pokok ideal " + fm(k.ideal) + " + Bibit cadangan " + fm(k.cad) + " (" + num("cad") + "%) untuk " + fm(k.L/10000, 2) + " ha";
+  $("o2").textContent = fm(k.ideal) + " pokok";
+  if ($("o3")) $("o3").textContent = fm(k.cad) + " bibit (" + num("cad") + "%)";
+  $("o4").textContent = "~" + fm(k.d * 10000) + " /ha";
+  $("o5").textContent = rp(k.bb);
+}
+
 function R(animateDash) {
   var k=K();
   pupuk(k);
   var pn=panen();
   var allFin = getFilteredFinancials("");
 
-  $("o1").textContent=fm(k.tot)+" bibit";
-  $("o1s").textContent="Termasuk cadangan "+num("cad")+"% untuk "+fm(k.L/10000,2)+" ha (blok aktif)";
-  $("o2").textContent=fm(k.ideal)+" pokok";
-  $("o4").textContent="~"+fm(k.d*10000)+" /ha";
-  $("o5").textContent=rp(k.bb);
+  updateBibitUI(k);
   pat();
   
   $("ut").innerHTML=`
@@ -2096,6 +2183,7 @@ function R(animateDash) {
 
   renderPengeluaran(); renderPekerja(); renderRekapGaji(); renderAbsensi(); renderKasbon();
   renderPekerjaDropdown(); renderGudang(); renderHama(); renderUtangPiutang(); renderReminder();
+  renderJadwalPanen();
   
   $("dash_harga_tbs").textContent = rp(S.hargaTbs || 0) + " /kg";
   chartHargaTbs("g_tbs_tren", (S.riwayatHargaTbs || []).map(function(a){ return {l:a.tgl, v:a.harga}; }));
@@ -2306,12 +2394,7 @@ document.addEventListener("input", function(e){
     var k = K();
     pupuk(k);
   } else if (e.target.closest("#plan")) {
-    var kLahan = K();
-    $("o1").textContent = fm(kLahan.tot) + " bibit";
-    $("o1s").textContent = "Termasuk cadangan " + num("cad") + "% untuk " + fm(kLahan.L/10000,2) + " ha (blok aktif)";
-    $("o2").textContent = fm(kLahan.ideal) + " pokok";
-    $("o4").textContent = "~" + fm(kLahan.d*10000) + " /ha";
-    $("o5").textContent = rp(kLahan.bb);
+    updateBibitUI(K());
   }
 });
 
