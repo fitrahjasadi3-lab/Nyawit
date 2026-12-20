@@ -32,7 +32,8 @@ body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.45 system-ui,-app
 .storage-alert button{background:rgba(255,255,255,0.2);border:1px solid rgba(255,255,255,0.5);color:#fff;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:bold;}
 
 .w{max-width:1040px;margin:0 auto;padding:12px}
-.hero{background:linear-gradient(120deg,#0f5a2a,#1f9a46);color:#fff;border-radius:16px;padding:16px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+/* PERBAIKAN 3: Memberi jarak margin-bottom antara header hijau dan kolom di bawahnya */
+.hero{background:linear-gradient(120deg,#0f5a2a,#1f9a46);color:#fff;border-radius:16px;padding:16px;margin-bottom:14px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
 .hero-left { display: flex; align-items: center; gap: 14px; }
 .hero .lg{font-size:2.4rem;display:inline-block;animation:sw 3s ease-in-out infinite;transform-origin:50% 90%}
 @keyframes sw{50%{transform:rotate(8deg)}}
@@ -85,6 +86,11 @@ input,select,textarea{ width:100%;padding:12px;border:1px solid var(--bd);border
 input,select{height: 46px;}
 textarea{min-height: 70px; resize: vertical;}
 input:focus, select:focus, textarea:focus { outline: none; border-color: var(--g); box-shadow: 0 0 0 4px rgba(31, 154, 70, 0.15); }
+
+/* PERBAIKAN 2: Style radio button untuk pilihan Jenis Gaji */
+.radio-group { display: flex; gap: 20px; align-items: center; margin: 6px 0 10px; padding: 6px 0; }
+.radio-group label { display: flex; align-items: center; gap: 8px; margin: 0; cursor: pointer; color: var(--tx); font-size: 0.95rem; font-weight: 500; }
+.radio-group input[type="radio"] { width: 20px; height: 20px; margin: 0; padding: 0; accent-color: var(--g); cursor: pointer; }
 
 .r{display:flex;gap:8px}
 .big{background:linear-gradient(120deg,#0f5a2a,#1f9a46);color:#fff;border-radius:12px;padding:16px}
@@ -418,7 +424,7 @@ button svg{background:transparent !important;}
             <button class="m" style="height:36px;" onclick="document.getElementById('gaji_filter_bulan').value=''; renderRekapGaji(); R(false);">Semua</button>
           </div>
         </div>
-        <p class="nt" style="margin-bottom:10px;">Gaji bersih = (<b>Hadir × Upah Harian</b>) − <b>Kasbon Aktif</b>. Kasbon yang dilunasi dicatat di riwayat pelunasan dan tidak mengurangi gaji ulang.</p>
+        <p class="nt" style="margin-bottom:10px;">Gaji bersih = (<b>Gaji Bulanan</b> atau <b>Hadir × Upah Harian</b>) − <b>Kasbon Aktif</b>. Kasbon yang dilunasi dicatat di riwayat pelunasan dan tidak mengurangi gaji ulang.</p>
         <div id="rekap_gaji_list" class="list-readonly"></div>
       </div>
 
@@ -429,7 +435,13 @@ button svg{background:transparent !important;}
           <input id="pkr_nama" type="text" placeholder="Contoh: Budi">
           <label>Jabatan / Peran</label>
           <input id="pkr_jabatan" type="text" placeholder="Contoh: Pemanen / Mandor">
-          <label>Upah Harian (Rp)</label>
+          <!-- PERBAIKAN 2: Pilihan Jenis Gaji Bulanan / Harian -->
+          <label>Jenis Gaji</label>
+          <div class="radio-group">
+            <label><input type="radio" name="pkr_tipe" value="bulanan" checked onchange="toggleTipeGaji()"> Bulanan</label>
+            <label><input type="radio" name="pkr_tipe" value="harian" onchange="toggleTipeGaji()"> Harian</label>
+          </div>
+          <label id="label_pkr_upah">Besaran Gaji / Upah (Rp)</label>
           <input id="pkr_upah" type="text" inputmode="numeric" value="100.000">
           <button class="p" id="btn_pkr">Simpan Karyawan</button>
         </div>
@@ -1512,6 +1524,11 @@ window.eksekusiHapusLahan = function(lahanId, hapusSemua) {
 };
 
 /* ============ PEKERJA, ABSENSI, KASBON & REKAP GAJI ============ */
+window.toggleTipeGaji = function() {
+  var tipe = document.querySelector('input[name="pkr_tipe"]:checked')?.value || 'bulanan';
+  $("label_pkr_upah").textContent = tipe === 'bulanan' ? 'Besaran Gaji Bulanan (Rp)' : 'Besaran Upah Harian (Rp)';
+};
+
 window.renderPekerjaDropdown = function() {
   ["abs_pkr", "kas_pkr"].forEach(function(id) {
     var sel = $(id); if(!sel) return;
@@ -1528,12 +1545,13 @@ function getLaborMetrics(periodeBulan) {
   var gajiBersihSetelahPotongan = 0;
 
   S.pekerja.forEach(function(p) {
+    var isBulanan = p.tipe === "bulanan";
     var hadirCount = S.absensi.filter(function(a) {
       if (a.pkr_id !== p.id || a.status !== "Hadir") return false;
       if (periodeBulan && (!a.tgl || !a.tgl.startsWith(periodeBulan))) return false;
       return true;
     }).length;
-    var kotor = hadirCount * (p.upah || 0);
+    var kotor = isBulanan ? (p.upah || 0) : (hadirCount * (p.upah || 0));
     var aktif = S.kasbon.filter(function(k) {
       if (k.pkr_id !== p.id || k.lunas) return false;
       if (periodeBulan && (!k.tgl || !k.tgl.startsWith(periodeBulan))) return false;
@@ -1568,12 +1586,13 @@ function renderRekapGaji() {
     return;
   }
   el.innerHTML = S.pekerja.map(function(p) {
+    var isBulanan = p.tipe === "bulanan";
     var hadirCount = S.absensi.filter(function(a) {
       if (a.pkr_id !== p.id || a.status !== "Hadir") return false;
       if (periode && (!a.tgl || !a.tgl.startsWith(periode))) return false;
       return true;
     }).length;
-    var gajiKotor = hadirCount * (p.upah || 0);
+    var gajiKotor = isBulanan ? (p.upah || 0) : (hadirCount * (p.upah || 0));
     var totalKas = S.kasbon.filter(function(k) {
       if (k.pkr_id !== p.id || k.lunas) return false;
       if (periode && (!k.tgl || !k.tgl.startsWith(periode))) return false;
@@ -1587,10 +1606,11 @@ function renderRekapGaji() {
 
     var gajiBersih = Math.max(0, gajiKotor - totalKas);
     var btnLunasi = totalKas > 0 ? `<button class="m" onclick="lunasiKasbon('${esc(p.id)}')">Lunasi Kasbon</button>` : "";
+    var infoKerja = isBulanan ? `Gaji Bulanan: <b>${rp(gajiKotor)}</b>` : `Hadir: <b>${hadirCount} hari</b> (${rp(gajiKotor)})`;
     return `<div class="li" style="align-items:flex-start;">
       <div style="flex:1;">
-        <b>${esc(p.nama)}</b> <small style="color:var(--mu)">(${esc(p.jabatan)})</small><br>
-        <small style="color:var(--mu)">Hadir: <b>${hadirCount} hari</b> (${rp(gajiKotor)}) · Kasbon Aktif: <span style="color:var(--rd)">-${rp(totalKas)}</span> · Dilunasi: <span style="color:var(--g)">${rp(totalLunas)}</span></small><br>
+        <b>${esc(p.nama)}</b> <small style="color:var(--mu)">(${esc(p.jabatan)} · ${isBulanan ? 'Bulanan' : 'Harian'})</small><br>
+        <small style="color:var(--mu)">${infoKerja} · Kasbon Aktif: <span style="color:var(--rd)">-${rp(totalKas)}</span> · Dilunasi: <span style="color:var(--g)">${rp(totalLunas)}</span></small><br>
         <strong style="color:var(--g); font-size:0.95rem;">Gaji Dibayarkan: ${rp(gajiBersih)}</strong>
       </div>
       ${btnLunasi}
@@ -1622,13 +1642,15 @@ function renderPekerja() {
   var el = $("list_pekerja");
   if(S.pekerja.length === 0) { el.innerHTML = `<div class="empty-state"><p>Belum ada data.</p></div>`; return; }
   el.innerHTML = S.pekerja.map(function(p) {
-    return `<div class="li"><span><b>${esc(p.nama)}</b><br><small style="color:var(--mu)">${esc(p.jabatan)}</small></span><span style="color:var(--g); font-weight:bold;">${rp(p.upah)}/hr</span><button class="x" data-del="pekerja" data-id="${esc(p.id)}">Hapus</button></div>`;
+    var suffix = p.tipe === "bulanan" ? "/bln" : "/hr";
+    return `<div class="li"><span><b>${esc(p.nama)}</b><br><small style="color:var(--mu)">${esc(p.jabatan)}</small></span><span style="color:var(--g); font-weight:bold;">${rp(p.upah)}${suffix}</span><button class="x" data-del="pekerja" data-id="${esc(p.id)}">Hapus</button></div>`;
   }).join("");
 }
 $("btn_pkr").onclick = function() {
   var nama = $("pkr_nama").value.trim(), jabatan = $("pkr_jabatan").value.trim(), upah = num("pkr_upah");
+  var tipe = document.querySelector('input[name="pkr_tipe"]:checked')?.value || 'harian';
   if(!nama || !jabatan) { alert("Isi nama dan jabatan!"); return; }
-  haptic(); S.pekerja.push({ id: "pkr_" + Date.now(), nama, jabatan, upah });
+  haptic(); S.pekerja.push({ id: "pkr_" + Date.now(), nama, jabatan, upah, tipe });
   $("pkr_nama").value = ""; $("pkr_jabatan").value = "";
   sv(); renderPekerja(); renderPekerjaDropdown(); R(false);
 };
@@ -1804,7 +1826,8 @@ function animateValue(el, target, type) {
         if (type === "rp") el.innerHTML = rp(currentVal);
         else if (type === "ha") el.innerHTML = fm(currentVal, 2) + " ha";
         else if (type === "kg") el.innerHTML = fm(currentVal) + " kg";
-        else if (type === "kg/ha/th") el.innerHTML = target ? fm(currentVal) + " kg/ha/th" : "-";
+        /* PERBAIKAN 1: Menampilkan angka saja tanpa kg/ha/th */
+        else if (type === "prod") el.innerHTML = target ? fm(currentVal) : "-";
         else el.innerHTML = fm(currentVal);
         if (progress < 1) window.requestAnimationFrame(step);
     }
@@ -2109,7 +2132,7 @@ function R(animateDash) {
   pat();
   
   $("ut").innerHTML=`
-    <tr><td>Gaji Kotor (Hadir × Upah)</td><td>${rp(allFin.gajiKotor)}</td></tr>
+    <tr><td>Gaji Kotor</td><td>${rp(allFin.gajiKotor)}</td></tr>
     <tr><td>Potongan Kasbon Aktif</td><td style="color:var(--rd);">-${rp(allFin.kasbonAktif)}</td></tr>
     <tr><td>Gaji Bersih Dibayarkan</td><td>${rp(allFin.gajiBersih)}</td></tr>
     <tr><td>Biaya Panen (Upah)</td><td>${rp(allFin.totalBiayaPanen)}</td></tr>
@@ -2136,8 +2159,9 @@ function R(animateDash) {
 
   var haAll = allFin.totalHaAllLands;
   var prodTahunan = haAll ? (pn.tkTahunIni / haAll) : 0;
+  /* PERBAIKAN 1: Menggunakan tipe "prod" agar tidak menampilkan kg/ha/th */
   var dashData = [
-    ["📊 Produktivitas (" + currentYear + ")", prodTahunan, "kg/ha/th"],
+    ["📊 Produktivitas (" + currentYear + ")", prodTahunan, "prod"],
     ["📐 Luas Efektif (All)", haAll, "ha"],
     ["🧾 Biaya Aktual", allFin.actualCost, "rp"],
     ["🧺 Total panen", pn.tk, "kg"],
@@ -2156,7 +2180,7 @@ function R(animateDash) {
       if(a[2] === "rp") el.innerHTML = rp(a[1]);
       else if(a[2] === "ha") el.innerHTML = fm(a[1],2) + " ha";
       else if(a[2] === "kg") el.innerHTML = fm(a[1]) + " kg";
-      else if(a[2] === "kg/ha/th") el.innerHTML = a[1] ? fm(a[1]) + " kg/ha/th" : "-";
+      else if(a[2] === "prod") el.innerHTML = a[1] ? fm(a[1]) : "-";
       else el.innerHTML = fm(a[1]);
     });
   }
@@ -2501,6 +2525,7 @@ window.addEventListener('resize', function() {
 
 renderGreeting();
 renderLahanDropdown();
+toggleTipeGaji();
 R(true);
 
 setTimeout(function() {
